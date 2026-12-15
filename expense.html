@@ -9,11 +9,14 @@
     <meta name="theme-color" content="#2563eb">
     <title>Expense Tracker</title>
     
-    <link rel="manifest" href='data:application/manifest+json,{"name":"Daily Expense Register Pro","short_name":"Expenses","start_url":".","display":"standalone","background_color":"%23f1f5f9","theme_color":"%232563eb","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=\x27http://www.w3.org/2000/svg\x27 viewBox=\x270 0 100 100\x27%3E%3Crect width=\x27100\x27 height=\x27100\x27 rx=\x2720\x27 fill=\x27%232563eb\x27/%3E%3Ctext x=\x2750\x27 y=\x2768\x27 font-size=\x2755\x27 text-anchor=\x27middle\x27 fill=\x27white\x27 font-family=\x27sans-serif\x27 font-weight=\x27bold\x27%3E$%3C/text%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"}]}'>
+    <link rel="manifest" href='data:application/manifest+json,{"name":"Daily Expense Register Pro","short_name":"Expenses","start_url":"./expense.html","display":"standalone","background_color":"%23f1f5f9","theme_color":"%232563eb","orientation":"portrait-primary","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=\x27http://www.w3.org/2000/svg\x27 viewBox=\x270 0 100 100\x27%3E%3Crect width=\x27100\x27 height=\x27100\x27 rx=\x2720\x27 fill=\x27%232563eb\x27/%3E%3Ctext x=\x2750\x27 y=\x2768\x27 font-size=\x2755\x27 text-anchor=\x27middle\x27 fill=\x27white\x27 font-family=\x27sans-serif\x27 font-weight=\x27bold\x27%3E$%3C/text%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"},{"src":"data:image/svg+xml,%3Csvg xmlns=\x27http://www.w3.org/2000/svg\x27 viewBox=\x270 0 100 100\x27%3E%3Crect width=\x27100\x27 height=\x27100\x27 rx=\x2720\x27 fill=\x27%232563eb\x27/%3E%3Ctext x=\x2750\x27 y=\x2768\x27 font-size=\x2755\x27 text-anchor=\x27middle\x27 fill=\x27white\x27 font-family=\x27sans-serif\x27 font-weight=\x27bold\x27%3E$%3C/text%3E%3C/svg%3E","sizes":"512x512","type":"image/svg+xml"}]}'>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232563eb'/><text x='50' y='68' font-size='55' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>$</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232563eb'/><text x='50' y='68' font-size='55' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>$</text></svg>">
     
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 16px; background: #f1f5f9; color: #1e293b; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Ethiopic", "Nyala", sans-serif; max-width: 600px; margin: 0 auto; padding: 56px 16px 16px; background: #f1f5f9; color: #1e293b; }
+        .language-switcher { position: fixed; top: 10px; right: 10px; z-index: 10001; display: flex; align-items: center; gap: 6px; background: white; padding: 6px 8px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+        .language-switcher select { width: auto; margin: 0; padding: 6px 8px; font-size: 13px; }
         .card { background: white; padding: 16px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 16px; }
         h2, h3 { margin-top: 0; margin-bottom: 12px; }
         input, select, button { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
@@ -75,29 +78,58 @@
         .collapse-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; margin-bottom: 0; }
         .collapse-content { display: none; margin-top: 12px; }
         .collapse-content.open { display: block; }
+
+        /* Offline / PWA status */
+        #offlineBanner {
+            display: none;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: #334155;
+            color: #f8fafc;
+            text-align: center;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        #offlineBanner.show { display: block; }
+        #swStatus {
+            font-size: 11px;
+            color: #64748b;
+            text-align: center;
+            margin: 8px 0 0 0;
+        }
     </style>
 </head>
 <body>
+    <div class="language-switcher">
+        <label for="languageSelect" data-i18n="language">Language</label>
+        <select id="languageSelect" onchange="changeLanguage(this.value)" data-i18n-aria="language" aria-label="Language">
+            <option value="en">English</option>
+            <option value="am">አማርኛ</option>
+        </select>
+    </div>
+    <div id="offlineBanner" data-i18n="offlineBanner">You are offline — all data is still available from this device</div>
 
     <!-- LOGIN OVERLAY SCREEN -->
     <div id="loginScreen">
         <div class="login-card">
-            <h2>🔒 Secure Access</h2>
-            <p style="font-size: 14px; color: #64748b; margin-bottom: 20px;">Enter your credentials to unlock your expense register.</p>
+            <h2 data-i18n="secureAccess">🔒 Secure Access</h2>
+            <p data-i18n="loginInstructions" style="font-size: 14px; color: #64748b; margin-bottom: 20px;">Enter your credentials to unlock your expense register.</p>
             <form onsubmit="handleLogin(event)">
-                <input type="text" id="loginUser" placeholder="Username" required style="margin-bottom: 10px;">
-                <input type="password" id="loginPass" placeholder="Password" required style="margin-bottom: 16px;">
-                <button type="submit">Unlock App</button>
+                <input type="text" id="loginUser" data-i18n-placeholder="username" placeholder="Username" required style="margin-bottom: 10px;">
+                <input type="password" id="loginPass" data-i18n-placeholder="password" placeholder="Password" required style="margin-bottom: 16px;">
+                <button type="submit" data-i18n="unlockApp">Unlock App</button>
             </form>
-            <div id="loginError" style="color: #dc2626; font-size: 13px; margin-top: 10px; display: none;">Invalid username or password!</div>
+            <div id="loginError" data-i18n="loginError" style="color: #dc2626; font-size: 13px; margin-top: 10px; display: none;">Invalid username or password!</div>
         </div>
     </div>
 
     <!-- ENTRY FORM & QUICK TEMPLATES -->
     <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <h2 style="margin:0;">Daily Expense Register</h2>
-            <button type="button" onclick="lockApp()" style="width: auto; padding: 6px 12px; font-size: 12px; background: #64748b; margin-bottom:0;">Lock App</button>
+            <h2 data-i18n="dailyExpenseRegister" style="margin:0;">Daily Expense Register</h2>
+            <button type="button" data-i18n="lockApp" onclick="lockApp()" style="width: auto; padding: 6px 12px; font-size: 12px; background: #64748b; margin-bottom:0;">Lock App</button>
         </div>
         
         <div id="templateContainer" class="template-bar"></div>
@@ -105,37 +137,37 @@
         <form id="expenseForm" onsubmit="addExpense(event)">
             <input type="date" id="date" required>
             <select id="category" required></select>
-            <input type="number" id="amount" placeholder="Amount" step="0.01" required>
-            <input type="text" id="notes" placeholder="Notes / Vendor (Optional)">
+            <input type="number" id="amount" data-i18n-placeholder="amount" placeholder="Amount" step="0.01" required>
+            <input type="text" id="notes" data-i18n-placeholder="notesOptional" placeholder="Notes / Vendor (Optional)">
             <div class="btn-group">
-                <button type="submit" style="flex:2; margin-bottom:0;">Save Expense</button>
-                <button type="button" class="btn-outline" style="flex:1; margin-bottom:0;" onclick="saveAsTemplate()">+ Save Preset</button>
+                <button type="submit" data-i18n="saveExpense" style="flex:2; margin-bottom:0;">Save Expense</button>
+                <button type="button" data-i18n="savePreset" class="btn-outline" style="flex:1; margin-bottom:0;" onclick="saveAsTemplate()">+ Save Preset</button>
             </div>
         </form>
     </div>
 
     <!-- MONTHLY BUDGET, HISTORY & VISUAL BREAKDOWN -->
     <div class="card">
-        <h3>Monthly Budget & Analytics</h3>
+        <h3 data-i18n="monthlyBudgetAnalytics">Monthly Budget & Analytics</h3>
         <div class="filter-row" style="margin-bottom:8px;">
             <select id="budgetMonthSelect" onchange="loadBudgetForMonth()"></select>
         </div>
         
         <div class="budget-flex">
-            <button type="button" class="adj-btn" onclick="adjustBudget(-1)" title="Decrease Budget">-</button>
-            <input type="number" id="budgetInput" placeholder="Set Budget Amount" step="1" onchange="saveBudget()" />
-            <button type="button" class="adj-btn" onclick="adjustBudget(1)" title="Increase Budget">+</button>
-            <button type="button" class="btn-budget" style="width:auto; padding:12px 16px;" onclick="saveBudget()">Save</button>
+            <button type="button" class="adj-btn" onclick="adjustBudget(-1)" data-i18n-title="decreaseBudget" title="Decrease Budget">-</button>
+            <input type="number" id="budgetInput" data-i18n-placeholder="setBudgetAmount" placeholder="Set Budget Amount" step="1" onchange="saveBudget()" />
+            <button type="button" class="adj-btn" onclick="adjustBudget(1)" data-i18n-title="increaseBudget" title="Increase Budget">+</button>
+            <button type="button" data-i18n="save" class="btn-budget" style="width:auto; padding:12px 16px;" onclick="saveBudget()">Save</button>
         </div>
 
         <div class="step-row">
-            <span style="flex:1;">Adjustment Step Amount:</span>
+            <span data-i18n="adjustmentStepAmount" style="flex:1;">Adjustment Step Amount:</span>
             <input type="number" id="stepInput" value="100" min="1" step="1" />
         </div>
         
         <div class="budget-stats">
-            <span id="budgetText">Budget: 0.00</span>
-            <span id="remainingText">Remaining: 0.00</span>
+            <span id="budgetText" data-i18n="budgetZero">Budget: 0.00</span>
+            <span id="remainingText" data-i18n="remainingZero">Remaining: 0.00</span>
         </div>
         <div class="progress-container">
             <div id="progressBar" class="progress-bar"></div>
@@ -143,7 +175,7 @@
         <div id="budgetHistoryText" style="font-size: 13px; color: #64748b; text-align: center; margin-top: 6px;"></div>
 
         <div class="chart-section">
-            <div style="font-size: 13px; font-weight: bold; color: #475569; margin-bottom: 8px;">Spending Breakdown by Category</div>
+            <div data-i18n="spendingBreakdown" style="font-size: 13px; font-weight: bold; color: #475569; margin-bottom: 8px;">Spending Breakdown by Category</div>
             <div id="categoryChartContainer"></div>
         </div>
     </div>
@@ -151,25 +183,25 @@
     <!-- MONTH COMPARISON CARD -->
     <div class="card">
         <div class="collapse-header" onclick="toggleSection('compareContent', 'compareIcon')">
-            <h3 style="margin:0;">Compare Months</h3>
-            <span id="compareIcon" style="font-size: 15px; font-weight: bold; color: #2563eb;">▼ Expand</span>
+            <h3 data-i18n="compareMonths" style="margin:0;">Compare Months</h3>
+            <span id="compareIcon" data-i18n="expand" style="font-size: 15px; font-weight: bold; color: #2563eb;">▼ Expand</span>
         </div>
 
         <div id="compareContent" class="collapse-content">
             <div class="filter-row" style="margin-top: 12px;">
                 <select id="compMonthA" onchange="renderComparison()"></select>
-                <span style="font-weight:bold; color:#64748b;">vs</span>
+                <span data-i18n="versus" style="font-weight:bold; color:#64748b;">vs</span>
                 <select id="compMonthB" onchange="renderComparison()"></select>
             </div>
-            <div id="compOverallSummary" class="comp-summary">Select two months to compare</div>
+            <div id="compOverallSummary" data-i18n="selectMonthsCompare" class="comp-summary">Select two months to compare</div>
             <div style="overflow-x:auto;">
                 <table>
                     <thead>
                         <tr>
-                            <th>Category</th>
-                            <th class="num" id="thMonthA">Month A</th>
-                            <th class="num" id="thMonthB">Month B</th>
-                            <th class="num">Diff</th>
+                            <th data-i18n="category">Category</th>
+                            <th class="num" id="thMonthA" data-i18n="monthA">Month A</th>
+                            <th class="num" id="thMonthB" data-i18n="monthB">Month B</th>
+                            <th class="num" data-i18n="difference">Diff</th>
                         </tr>
                     </thead>
                     <tbody id="compTableBody"></tbody>
@@ -181,30 +213,30 @@
     <!-- TRANSACTION REGISTER CARD -->
     <div class="card">
         <div class="collapse-header" onclick="toggleSection('registerContent', 'collapseIcon')">
-            <h3 style="margin:0;">Register & History (<span id="registerCount">0</span>)</h3>
-            <span id="collapseIcon" style="font-size: 15px; font-weight: bold; color: #2563eb;">▼ Expand</span>
+            <h3 style="margin:0;"><span data-i18n="registerHistory">Register & History</span> (<span id="registerCount">0</span>)</h3>
+            <span id="collapseIcon" data-i18n="expand" style="font-size: 15px; font-weight: bold; color: #2563eb;">▼ Expand</span>
         </div>
         
         <div id="registerContent" class="collapse-content">
             <div class="filter-row" style="margin-top: 12px;">
                 <select id="monthFilter" onchange="loadExpenses()">
-                    <option value="ALL">All Months</option>
+                    <option value="ALL" data-i18n="allMonths">All Months</option>
                 </select>
             </div>
             <div class="filter-row">
-                <input type="text" id="searchInput" placeholder="Search date (DD-MM-YYYY), vendor, or amount..." onkeyup="loadExpenses()" style="font-weight:normal;">
+                <input type="text" id="searchInput" data-i18n-placeholder="searchPlaceholder" placeholder="Search date (DD-MM-YYYY), vendor, or amount..." onkeyup="loadExpenses()" style="font-weight:normal;">
             </div>
             <div class="summary-box">
-                <div>Filtered Total</div>
+                <div data-i18n="filteredTotal">Filtered Total</div>
                 <span id="total">0.00</span>
             </div>
             <div style="overflow-x:auto;">
                 <table>
                     <thead>
                         <tr>
-                            <th>Date</th>
-                            <th>Details</th>
-                            <th class="num">Amount</th>
+                            <th data-i18n="date">Date</th>
+                            <th data-i18n="details">Details</th>
+                            <th class="num" data-i18n="amount">Amount</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -217,13 +249,13 @@
     <!-- SYSTEM SETTINGS & CATEGORIES -->
     <div class="card">
         <div class="collapse-header" onclick="toggleSection('settingsContent', 'settingsIcon')">
-            <h3 style="margin:0;">Settings, Currency & Categories</h3>
-            <span id="settingsIcon" style="font-size: 15px; font-weight: bold; color: #2563eb;">▼ Expand</span>
+            <h3 data-i18n="settingsCurrencyCategories" style="margin:0;">Settings, Currency & Categories</h3>
+            <span id="settingsIcon" data-i18n="expand" style="font-size: 15px; font-weight: bold; color: #2563eb;">▼ Expand</span>
         </div>
 
         <div id="settingsContent" class="collapse-content">
             <div class="step-row" style="margin-top: 12px;">
-                <span style="flex:1;">Currency Symbol:</span>
+                <span data-i18n="currencySymbol" style="flex:1;">Currency Symbol:</span>
                 <select id="currencySelect" onchange="saveSettings()">
                     <option value="ETB ">ETB</option>
                     <option value="$">$ (USD)</option>
@@ -234,14 +266,14 @@
             </div>
 
             <div class="step-row">
-                <span style="flex:1;">Default Monthly Budget Rollover:</span>
+                <span data-i18n="defaultMonthlyBudget" style="flex:1;">Default Monthly Budget Rollover:</span>
                 <input type="number" id="defaultBudgetInput" placeholder="0" step="1" onchange="saveSettings()" />
             </div>
 
-            <div style="font-size: 14px; font-weight: bold; margin: 12px 0 8px 0;">Manage Expense Categories</div>
+            <div data-i18n="manageCategories" style="font-size: 14px; font-weight: bold; margin: 12px 0 8px 0;">Manage Expense Categories</div>
             <form id="categoryForm" onsubmit="addCategory(event)" style="display:flex; gap:8px; margin-bottom:10px;">
-                <input type="text" id="newCategoryInput" placeholder="New Category Name" required style="margin-bottom:0;">
-                <button type="submit" style="width:auto; margin-bottom:0; padding:0 16px;">Add</button>
+                <input type="text" id="newCategoryInput" data-i18n-placeholder="newCategoryName" placeholder="New Category Name" required style="margin-bottom:0;">
+                <button type="submit" data-i18n="add" style="width:auto; margin-bottom:0; padding:0 16px;">Add</button>
             </form>
             <div id="categoryListContainer" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
         </div>
@@ -249,22 +281,130 @@
 
     <!-- SYNC & BACKUP CARD -->
     <div class="card">
-        <h3>Sync & Excel Export</h3>
+        <h3 data-i18n="syncExcelExport">Sync & Excel Export</h3>
+        <p data-i18n="localStorageNotice" style="font-size:13px;color:#64748b;margin:0 0 12px 0;">
+            All data is stored locally in IndexedDB on this device. The app works offline after the first visit (PWA cache).
+        </p>
         <div class="btn-group">
-            <button type="button" class="btn-secondary" onclick="exportBackup()">Export JSON</button>
-            <button type="button" class="btn-secondary" onclick="document.getElementById('importFile').click()">Import JSON</button>
+            <button type="button" data-i18n="exportJson" class="btn-secondary" onclick="exportBackup()">Export JSON</button>
+            <button type="button" data-i18n="importJson" class="btn-secondary" onclick="document.getElementById('importFile').click()">Import JSON</button>
         </div>
         <div class="btn-group" style="margin-top: 8px;">
-            <button type="button" class="btn-excel" onclick="exportCSV()">Download CSV</button>
-            <button type="button" class="btn-excel" style="background:#0284c7;" onclick="document.getElementById('importCsvFile').click()">Import CSV</button>
+            <button type="button" data-i18n="downloadCsv" class="btn-excel" onclick="exportCSV()">Download CSV</button>
+            <button type="button" data-i18n="importCsv" class="btn-excel" style="background:#0284c7;" onclick="document.getElementById('importCsvFile').click()">Import CSV</button>
         </div>
         <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
         <input type="file" id="importCsvFile" accept=".csv" style="display:none" onchange="importCSVFile(event)">
     </div>
 
     <script>
-        const STATIC_USER = "qaws";
-        const STATIC_PASS = "qqww";
+        const translations = {
+            en: {
+                language: "Language", offlineBanner: "You are offline — all data is still available from this device",
+                secureAccess: "🔒 Secure Access", loginInstructions: "Enter your credentials to unlock your expense register.",
+                username: "Username", password: "Password", unlockApp: "Unlock App", loginError: "Invalid username or password!",
+                dailyExpenseRegister: "Daily Expense Register", lockApp: "Lock App", amount: "Amount",
+                notesOptional: "Notes / Vendor (Optional)", saveExpense: "Save Expense", savePreset: "+ Save Preset",
+                monthlyBudgetAnalytics: "Monthly Budget & Analytics", decreaseBudget: "Decrease Budget",
+                setBudgetAmount: "Set Budget Amount", increaseBudget: "Increase Budget", save: "Save",
+                adjustmentStepAmount: "Adjustment Step Amount:", budgetZero: "Budget: 0.00",
+                remainingZero: "Remaining: 0.00", spendingBreakdown: "Spending Breakdown by Category",
+                compareMonths: "Compare Months", expand: "▼ Expand", collapse: "▲ Collapse", versus: "vs",
+                selectMonthsCompare: "Select two months to compare", category: "Category", monthA: "Month A",
+                monthB: "Month B", difference: "Diff", registerHistory: "Register & History",
+                allMonths: "All Months", searchPlaceholder: "Search date (DD-MM-YYYY), vendor, or amount...",
+                filteredTotal: "Filtered Total", date: "Date", details: "Details",
+                settingsCurrencyCategories: "Settings, Currency & Categories", currencySymbol: "Currency Symbol:",
+                defaultMonthlyBudget: "Default Monthly Budget Rollover:", manageCategories: "Manage Expense Categories",
+                newCategoryName: "New Category Name", add: "Add", syncExcelExport: "Sync & Excel Export",
+                localStorageNotice: "All data is stored locally in IndexedDB on this device. The app works offline after the first visit (PWA cache).",
+                exportJson: "Export JSON", importJson: "Import JSON", downloadCsv: "Download CSV", importCsv: "Import CSV",
+                databaseError: "Database error: ", amountRequired: "Enter an amount first to save this expense as a quick-add preset.",
+                categoryExists: "Category already exists!", deleteCategory: "Delete category \"{category}\"?",
+                allMonthsOverall: "All Months (Overall)", budget: "Budget: {amount}", remaining: "Remaining: {amount}",
+                budgetHistory: "<strong>{month}</strong>: Spent <strong>{spent}</strong> of <strong>{budget}</strong> ({pct}%)",
+                noBudgetHistory: "No budget target set for {month}. Spent: {spent}",
+                noExpensesMonth: "No expenses logged for this month yet.", comparisonHigher: "{monthB} is <span class=\"diff-up\">+{amount}{pct}</span> higher than {monthA}",
+                comparisonLower: "{monthB} is <span class=\"diff-down\">-{amount}{pct}</span> lower than {monthA}",
+                comparisonNoChange: "<span class=\"diff-neutral\">No change</span> between {monthA} and {monthB}",
+                deleteExpense: "Delete this expense from database?", syncComplete: "Sync complete! Restored {count} new expenses, budgets, categories, and presets.",
+                backupError: "Error reading backup file.", csvComplete: "CSV import complete! Successfully added {count} new expense records.",
+                csvError: "Error parsing CSV file.", offlineReady: "Offline-ready (Service Worker active)",
+                emptyCsv: "Empty CSV file"
+            },
+            am: {
+                language: "ቋንቋ", offlineBanner: "ከመስመር ውጭ ነዎት — ሁሉም ውሂብ በዚህ መሳሪያ ይገኛል",
+                secureAccess: "🔒 ደህንነቱ የተጠበቀ መዳረሻ", loginInstructions: "የወጪ መዝገብዎን ለመክፈት የመግቢያ መረጃዎን ያስገቡ።",
+                username: "የተጠቃሚ ስም", password: "የይለፍ ቃል", unlockApp: "መተግበሪያውን ክፈት", loginError: "የተጠቃሚ ስም ወይም የይለፍ ቃል ትክክል አይደለም!",
+                dailyExpenseRegister: "ዕለታዊ የወጪ መዝገብ", lockApp: "መተግበሪያውን ዝጋ", amount: "መጠን",
+                notesOptional: "ማስታወሻ / ሻጭ (አማራጭ)", saveExpense: "ወጪውን አስቀምጥ", savePreset: "+ ቅድመ ቅንብር አስቀምጥ",
+                monthlyBudgetAnalytics: "ወርሃዊ በጀት እና ትንታኔ", decreaseBudget: "በጀት ቀንስ",
+                setBudgetAmount: "የበጀት መጠን ያዘጋጁ", increaseBudget: "በጀት ጨምር", save: "አስቀምጥ",
+                adjustmentStepAmount: "የማስተካከያ ደረጃ መጠን:", budgetZero: "በጀት: 0.00",
+                remainingZero: "የቀረ: 0.00", spendingBreakdown: "ወጪ በምድብ",
+                compareMonths: "ወራትን አወዳድር", expand: "▼ ክፈት", collapse: "▲ ዝጋ", versus: "ከ",
+                selectMonthsCompare: "ለማወዳደር ሁለት ወራት ይምረጡ", category: "ምድብ", monthA: "ወር A",
+                monthB: "ወር B", difference: "ልዩነት", registerHistory: "መዝገብ እና ታሪክ",
+                allMonths: "ሁሉም ወራት", searchPlaceholder: "ቀን (DD-MM-YYYY), ሻጭ ወይም መጠን ይፈልጉ...",
+                filteredTotal: "የተጣራ ጠቅላላ", date: "ቀን", details: "ዝርዝር",
+                settingsCurrencyCategories: "ቅንብሮች፣ ገንዘብ እና ምድቦች", currencySymbol: "የገንዘብ ምልክት:",
+                defaultMonthlyBudget: "ነባሪ ወርሃዊ በጀት:", manageCategories: "የወጪ ምድቦችን ያስተዳድሩ",
+                newCategoryName: "አዲስ የምድብ ስም", add: "ጨምር", syncExcelExport: "ማመሳሰል እና Excel ላክ",
+                localStorageNotice: "ሁሉም ውሂብ በዚህ መሳሪያ በIndexedDB ይቀመጣል። መተግበሪያው ከመጀመሪያው ጉብኝት በኋላ ከመስመር ውጭ ይሰራል።",
+                exportJson: "JSON ላክ", importJson: "JSON አስመጣ", downloadCsv: "CSV አውርድ", importCsv: "CSV አስመጣ",
+                databaseError: "የውሂብ ጎታ ስህተት: ", amountRequired: "እንደ ፈጣን ቅድመ ቅንብር ለማስቀመጥ በመጀመሪያ መጠን ያስገቡ።",
+                categoryExists: "ምድቡ አስቀድሞ አለ!", deleteCategory: "ምድብ \"{category}\" ይሰረዝ?",
+                allMonthsOverall: "ሁሉም ወራት (አጠቃላይ)", budget: "በጀት: {amount}", remaining: "የቀረ: {amount}",
+                budgetHistory: "<strong>{month}</strong>: ወጪ <strong>{spent}</strong> ከ <strong>{budget}</strong> ({pct}%)",
+                noBudgetHistory: "ለ{month} የበጀት ኢላማ አልተዘጋጀም። ወጪ: {spent}",
+                noExpensesMonth: "ለዚህ ወር የተመዘገበ ወጪ የለም።", comparisonHigher: "{monthB} ከ{monthA} <span class=\"diff-up\">+{amount}{pct}</span> ይበልጣል",
+                comparisonLower: "{monthB} ከ{monthA} <span class=\"diff-down\">-{amount}{pct}</span> ያንሳል",
+                comparisonNoChange: "በ{monthA} እና {monthB} <span class=\"diff-neutral\">ለውጥ የለም</span>",
+                deleteExpense: "ይህን ወጪ ከውሂብ ጎታው ይሰረዝ?", syncComplete: "ማመሳሰል ተጠናቋል! {count} አዲስ ወጪዎች፣ በጀቶች፣ ምድቦች እና ቅድመ ቅንብሮች ተመልሰዋል።",
+                backupError: "የመጠባበቂያ ፋይል ማንበብ አልተሳካም።", csvComplete: "CSV ማስመጣት ተጠናቋል! {count} አዲስ የወጪ መዝገቦች ታክለዋል።",
+                csvError: "CSV ፋይል ማንበብ አልተሳካም።", offlineReady: "ከመስመር ውጭ ዝግጁ (Service Worker ገባራዊ)",
+                emptyCsv: "ባዶ CSV ፋይል"
+            }
+        };
+
+        let currentLanguage = localStorage.getItem("expenseLanguage") === "am" ? "am" : "en";
+
+        function t(key, params = {}) {
+            let text = translations[currentLanguage][key] || translations.en[key] || key;
+            Object.entries(params).forEach(([name, value]) => {
+                text = text.replaceAll(`{${name}}`, value);
+            });
+            return text;
+        }
+
+        function applyLanguage() {
+            document.documentElement.lang = currentLanguage === "am" ? "am" : "en";
+            document.title = currentLanguage === "am" ? "የወጪ መከታተያ" : "Expense Tracker";
+            document.getElementById("languageSelect").value = currentLanguage;
+
+            document.querySelectorAll("[data-i18n]").forEach(element => {
+                element.textContent = t(element.dataset.i18n);
+            });
+            document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
+                element.placeholder = t(element.dataset.i18nPlaceholder);
+            });
+            document.querySelectorAll("[data-i18n-title]").forEach(element => {
+                element.title = t(element.dataset.i18nTitle);
+            });
+            document.querySelectorAll("[data-i18n-aria]").forEach(element => {
+                element.setAttribute("aria-label", t(element.dataset.i18nAria));
+            });
+        }
+
+        function changeLanguage(language) {
+            currentLanguage = language === "am" ? "am" : "en";
+            localStorage.setItem("expenseLanguage", currentLanguage);
+            applyLanguage();
+            if (db) refreshAllViews();
+        }
+
+        const STATIC_USER = "user";
+        const STATIC_PASS = "1234";
 
         function checkLoginState() {
             if (sessionStorage.getItem("isLoggedIn") === "true") {
@@ -295,6 +435,7 @@
             checkLoginState();
         }
 
+        applyLanguage();
         checkLoginState();
 
         let db;
@@ -308,7 +449,7 @@
         let appSettings = { currency: "ETB ", defaultBudget: 0 };
 
         const request = indexedDB.open("ExpenseDB", 4);
-        request.onerror = (e) => alert("Database error: " + e.target.errorCode);
+        request.onerror = (e) => alert(t("databaseError") + e.target.errorCode);
         request.onsuccess = (e) => {
             db = e.target.result;
             refreshAllViews();
@@ -351,17 +492,17 @@
             const icon = document.getElementById(iconId);
             if (content.classList.contains('open')) {
                 content.classList.remove('open');
-                icon.innerHTML = '▼ Expand';
+                icon.innerHTML = t('expand');
             } else {
                 content.classList.add('open');
-                icon.innerHTML = '▲ Collapse';
+                icon.innerHTML = t('collapse');
             }
         }
 
         function formatMonthLabel(ym) {
             const [year, month] = ym.split('-');
             const date = new Date(year, parseInt(month) - 1, 1);
-            return date.toLocaleString('default', { month: 'short', year: 'numeric' });
+            return date.toLocaleString(currentLanguage === 'am' ? 'am-ET' : 'en-US', { month: 'short', year: 'numeric' });
         }
 
         function refreshAllViews() {
@@ -454,7 +595,7 @@
             const notes = document.getElementById('notes').value.trim();
 
             if (!amount || isNaN(amount)) {
-                alert("Enter an amount first to save this expense as a quick-add preset.");
+                alert(t("amountRequired"));
                 return;
             }
 
@@ -512,7 +653,7 @@
             if (!catName) return;
 
             if (categoriesCache.includes(catName)) {
-                alert("Category already exists!");
+                alert(t("categoryExists"));
                 return;
             }
 
@@ -524,7 +665,7 @@
         }
 
         function deleteCategory(catName) {
-            if (confirm(`Delete category "${catName}"?`)) {
+            if (confirm(t("deleteCategory", { category: catName }))) {
                 const transaction = db.transaction(["categories"], "readwrite");
                 transaction.objectStore("categories").delete(catName).onsuccess = () => {
                     refreshAllViews();
@@ -553,7 +694,7 @@
 
             const sortedMonths = Array.from(monthsSet).sort().reverse();
 
-            filterSelect.innerHTML = `<option value="ALL">All Months (Overall)</option>`;
+            filterSelect.innerHTML = `<option value="ALL">${t("allMonthsOverall")}</option>`;
             sortedMonths.forEach(ym => filterSelect.add(new Option(formatMonthLabel(ym), ym)));
             filterSelect.value = (prevFilter && (prevFilter === 'ALL' || monthsSet.has(prevFilter))) ? prevFilter : currentMonth;
 
@@ -608,15 +749,23 @@
             });
 
             const remaining = budget - spent;
-            document.getElementById('budgetText').innerText = `Budget: ${formatMoney(budget)}`;
-            document.getElementById('remainingText').innerText = `Remaining: ${formatMoney(remaining)}`;
+            document.getElementById('budgetText').innerText = t("budget", { amount: formatMoney(budget) });
+            document.getElementById('remainingText').innerText = t("remaining", { amount: formatMoney(remaining) });
             
             const historyText = document.getElementById('budgetHistoryText');
             if (budget > 0) {
                 const pct = ((spent / budget) * 100).toFixed(1);
-                historyText.innerHTML = `<strong>${formatMonthLabel(ym)}</strong>: Spent <strong>${formatMoney(spent)}</strong> of <strong>${formatMoney(budget)}</strong> (${pct}%)`;
+                historyText.innerHTML = t("budgetHistory", {
+                    month: formatMonthLabel(ym),
+                    spent: formatMoney(spent),
+                    budget: formatMoney(budget),
+                    pct
+                });
             } else {
-                historyText.innerHTML = `No budget target set for ${formatMonthLabel(ym)}. Spent: ${formatMoney(spent)}`;
+                historyText.innerHTML = t("noBudgetHistory", {
+                    month: formatMonthLabel(ym),
+                    spent: formatMoney(spent)
+                });
             }
 
             const bar = document.getElementById('progressBar');
@@ -640,7 +789,7 @@
             container.innerHTML = '';
 
             if (totalSpent <= 0) {
-                container.innerHTML = `<div style="font-size:12px; color:#94a3b8;">No expenses logged for this month yet.</div>`;
+                container.innerHTML = `<div style="font-size:12px; color:#94a3b8;">${t("noExpensesMonth")}</div>`;
                 return;
             }
 
@@ -690,12 +839,25 @@
             
             if (overallDiff > 0) {
                 const pct = sumA > 0 ? ` (+${((overallDiff / sumA) * 100).toFixed(1)}%)` : '';
-                summaryDiv.innerHTML = `${formatMonthLabel(monthB)} is <span class="diff-up">+${formatMoney(overallDiff)}${pct}</span> higher than ${formatMonthLabel(monthA)}`;
+                summaryDiv.innerHTML = t("comparisonHigher", {
+                    monthB: formatMonthLabel(monthB),
+                    amount: formatMoney(overallDiff),
+                    pct,
+                    monthA: formatMonthLabel(monthA)
+                });
             } else if (overallDiff < 0) {
                 const pct = sumA > 0 ? ` (${((overallDiff / sumA) * 100).toFixed(1)}%)` : '';
-                summaryDiv.innerHTML = `${formatMonthLabel(monthB)} is <span class="diff-down">-${formatMoney(Math.abs(overallDiff))}${pct}</span> lower than ${formatMonthLabel(monthA)}`;
+                summaryDiv.innerHTML = t("comparisonLower", {
+                    monthB: formatMonthLabel(monthB),
+                    amount: formatMoney(Math.abs(overallDiff)),
+                    pct,
+                    monthA: formatMonthLabel(monthA)
+                });
             } else {
-                summaryDiv.innerHTML = `<span class="diff-neutral">No change</span> between ${formatMonthLabel(monthA)} and ${formatMonthLabel(monthB)}`;
+                summaryDiv.innerHTML = t("comparisonNoChange", {
+                    monthA: formatMonthLabel(monthA),
+                    monthB: formatMonthLabel(monthB)
+                });
             }
 
             const tbody = document.getElementById('compTableBody');
@@ -776,7 +938,7 @@
         }
 
         function deleteExpense(id) {
-            if (confirm('Delete this expense from database?')) {
+            if (confirm(t("deleteExpense"))) {
                 const transaction = db.transaction(["expenses"], "readwrite");
                 transaction.objectStore("expenses").delete(id).onsuccess = () => refreshAllViews();
             }
@@ -854,11 +1016,11 @@
                     }
 
                     transaction.oncomplete = () => {
-                        alert(`Sync complete! Restored ${addedCount} new expenses, budgets, categories, and presets.`);
+                        alert(t("syncComplete", { count: addedCount }));
                         refreshAllViews();
                     };
                 } catch (err) {
-                    alert("Error reading backup file.");
+                    alert(t("backupError"));
                 }
             };
             reader.readAsText(file);
@@ -873,7 +1035,7 @@
                 try {
                     const text = e.target.result;
                     const lines = text.split(/\r\n|\n/);
-                    if (lines.length < 2) throw new Error("Empty CSV file");
+                    if (lines.length < 2) throw new Error(t("emptyCsv"));
 
                     const transaction = db.transaction(["expenses"], "readwrite");
                     const expStore = transaction.objectStore("expenses");
@@ -917,11 +1079,11 @@
                     }
 
                     transaction.oncomplete = () => {
-                        alert(`CSV import complete! Successfully added ${addedCount} new expense records.`);
+                        alert(t("csvComplete", { count: addedCount }));
                         refreshAllViews();
                     };
                 } catch (err) {
-                    alert("Error parsing CSV file.");
+                    alert(t("csvError"));
                 }
             };
             reader.readAsText(file);
@@ -942,6 +1104,74 @@
         }
 
         document.getElementById('date').valueAsDate = new Date();
+
+        // ---------- PWA / Service Worker + Offline support ----------
+        // Registers the Service Worker so the app shell is cached.
+        // IndexedDB (your expenses, budgets, categories) already works offline.
+        function updateOnlineStatus() {
+            const banner = document.getElementById('offlineBanner');
+            if (!navigator.onLine) {
+                banner.classList.add('show');
+            } else {
+                banner.classList.remove('show');
+            }
+        }
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus();
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                // Prefer external service-worker.js (best when hosted).
+                // Falls back to an inlined Blob SW so a single HTML file still works offline.
+                const registerSW = (url) => navigator.serviceWorker.register(url, { scope: './' });
+
+                registerSW('./service_worker.js')
+                    .then((reg) => {
+                        console.log('Service Worker registered:', reg.scope);
+                        // Optional: show a tiny status for debugging
+                        const statusEl = document.getElementById('swStatus');
+                        if (statusEl) statusEl.textContent = t('offlineReady');
+                    })
+                    .catch(() => {
+                        // Single-file fallback: create SW from a Blob
+                        const swCode = `
+const CACHE_NAME = 'expense-tracker-v1';
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./','./expense.html']).then(() => self.skipWaiting())));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  e.respondWith(
+    caches.match(e.request).then((cached) => {
+      const net = fetch(e.request).then((res) => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
+        }
+        return res;
+      }).catch(() => cached);
+      return cached || net;
+    })
+  );
+});
+                        `;
+                        const blob = new Blob([swCode], { type: 'application/javascript' });
+                        const blobUrl = URL.createObjectURL(blob);
+                        registerSW(blobUrl)
+                            .then((reg) => {
+                                console.log('Service Worker (Blob) registered:', reg.scope);
+                            })
+                            .catch((err) => console.warn('SW registration failed:', err));
+                    });
+            });
+        }
     </script>
+    <p id="swStatus"></p>
 </body>
 </html>
