@@ -185,6 +185,11 @@
 
         <form id="expenseForm" onsubmit="addExpense(event)">
             <input type="date" id="date" data-i18n-aria="date" required>
+            <div id="ethDateRow" style="display:none; gap:8px;">
+                <select id="ethDay" data-i18n-aria="ethDay" onchange="ethChanged()" style="flex:1; min-width:0;"></select>
+                <select id="ethMonth" data-i18n-aria="ethMonth" onchange="ethChanged()" style="flex:2; min-width:0;"></select>
+                <select id="ethYear" data-i18n-aria="ethYear" onchange="ethChanged()" style="flex:1.2; min-width:0;"></select>
+            </div>
             <select id="category" data-i18n-aria="category" required></select>
             <input type="number" id="amount" data-i18n-placeholder="amount" placeholder="Amount" step="0.01" min="0.01" inputmode="decimal" required>
             <input type="text" id="notes" data-i18n-placeholder="notesOptional" placeholder="Notes / Vendor (Optional)">
@@ -321,6 +326,14 @@
             </div>
 
             <div class="step-row">
+                <span data-i18n="calendarLabel" style="flex:1;">Calendar:</span>
+                <select id="calendarSelect" onchange="saveSettings()">
+                    <option value="gregorian" data-i18n="calGregorian">Gregorian</option>
+                    <option value="ethiopian" data-i18n="calEthiopian">Ethiopian</option>
+                </select>
+            </div>
+
+            <div class="step-row">
                 <span data-i18n="defaultMonthlyBudget" style="flex:1;">Default Monthly Budget Rollover:</span>
                 <input type="number" id="defaultBudgetInput" placeholder="0" step="1" onchange="saveSettings()" />
             </div>
@@ -361,6 +374,21 @@
         <input type="file" id="importCsvFile" accept=".csv" style="display:none" onchange="importCSVFile(event)">
     </div>
 
+    <!-- ENCRYPTED SYNC CARD -->
+    <div class="card">
+        <h3 data-i18n="syncTitle">Encrypted sync between devices (optional)</h3>
+        <p data-i18n="syncIntro" style="font-size:13px;color:#64748b;margin:0 0 12px 0;">Create an encrypted file on one device, send it to your other device (WhatsApp, Telegram, email, Drive...) and merge it there. Only someone with your passphrase can read it.</p>
+        <input type="password" id="syncPass" autocomplete="off" data-i18n-placeholder="syncPassPlaceholder" placeholder="Sync passphrase (8+ characters)">
+        <div class="btn-group">
+            <button type="button" id="syncShareBtn" class="btn-secondary" data-i18n="syncShare" style="display:none;" onclick="createSyncFile(true)">Share sync file</button>
+            <button type="button" class="btn-secondary" data-i18n="syncDownload" onclick="createSyncFile(false)">Download sync file</button>
+        </div>
+        <button type="button" class="btn-excel" data-i18n="syncMerge" style="margin-top:8px;" onclick="document.getElementById('importSyncFile').click()">Merge from sync file</button>
+        <input type="file" id="importSyncFile" style="display:none" onchange="mergeSyncFile(event)">
+        <p id="syncStatus" role="status" style="font-size:13px;font-weight:600;margin:10px 0 0 0;"></p>
+        <p data-i18n="syncSteps" style="font-size:12px;color:#64748b;margin:8px 0 0 0;">Use the same passphrase on both devices. After merging, create a new file on the second device and merge it on the first so both match. The passphrase cannot be recovered.</p>
+    </div>
+
     <script>
         const translations = {
             en: {
@@ -393,7 +421,7 @@
                 comparisonNoChange: "<span class=\"diff-neutral\">No change</span> between {monthA} and {monthB}",
                 deleteExpense: "Delete this expense from database?", syncComplete: "Sync complete! Restored {count} new expenses, budgets, categories, and presets.",
                 backupError: "Error reading backup file.", csvComplete: "CSV import complete! Successfully added {count} new expense records.",
-                csvError: "Error parsing CSV file.", offlineReady: "",
+                csvError: "Error parsing CSV file.", offlineReady: "Offline-ready (Service Worker active)",
                 emptyCsv: "Empty CSV file"
             },
             am: {
@@ -454,6 +482,31 @@
 
         Object.assign(translations.en, { theme: "Theme", themeAuto: "Auto", themeLight: "Light", themeDark: "Dark" });
         Object.assign(translations.am, { theme: "ገጽታ", themeAuto: "ራስ-ሰር", themeLight: "ብርሃን", themeDark: "ጨለማ" });
+
+        Object.assign(translations.en, {
+            calendarLabel: "Calendar:", calGregorian: "Gregorian", calEthiopian: "Ethiopian",
+            ethDay: "Day", ethMonth: "Month", ethYear: "Year",
+            syncTitle: "Encrypted sync between devices (optional)",
+            syncIntro: "Create an encrypted file on one device, send it to your other device (WhatsApp, Telegram, email, Drive...) and merge it there. Only someone with your passphrase can read it.",
+            syncPassPlaceholder: "Sync passphrase (8+ characters)", syncShare: "Share sync file", syncDownload: "Download sync file",
+            syncMerge: "Merge from sync file",
+            syncSteps: "Use the same passphrase on both devices. After merging, create a new file on the second device and merge it on the first so both match. The passphrase cannot be recovered.",
+            syncPassShort: "Use a passphrase of at least 8 characters.", syncNeedsHttps: "Encryption needs a secure (https) page or localhost.",
+            syncCreated: "Sync file created.", syncBadPass: "Could not decrypt: wrong passphrase or not a sync file.",
+            syncMerged: "Merged: {added} added, {updated} updated, {removed} removed.", syncWorking: "Working..."
+        });
+        Object.assign(translations.am, {
+            calendarLabel: "የቀን መቁጠሪያ:", calGregorian: "ግሪጎሪያን", calEthiopian: "ኢትዮጵያዊ",
+            ethDay: "ቀን", ethMonth: "ወር", ethYear: "ዓመት",
+            syncTitle: "በመሣሪያዎች መካከል የተመሰጠረ ማመሳሰል (አማራጭ)",
+            syncIntro: "በአንድ መሣሪያ የተመሰጠረ ፋይል ፍጠሩ፣ ወደ ሌላ መሣሪያዎ ይላኩ (ዋትስአፕ፣ ቴሌግራም፣ ኢሜይል፣ ድራይቭ...) እና እዚያ ያዋህዱት። የይለፍ ሐረግዎን የሚያውቅ ብቻ ሊያነበው ይችላል።",
+            syncPassPlaceholder: "የማመሳሰል ይለፍ ሐረግ (8+ ፊደላት)", syncShare: "የማመሳሰያ ፋይል አጋራ", syncDownload: "የማመሳሰያ ፋይል አውርድ",
+            syncMerge: "ከማመሳሰያ ፋይል አዋህድ",
+            syncSteps: "በሁለቱም መሣሪያዎች ተመሳሳይ የይለፍ ሐረግ ይጠቀሙ። ካዋሃዱ በኋላ ሁለቱም እንዲመሳሰሉ በሁለተኛው መሣሪያ አዲስ ፋይል ፈጥረው በመጀመሪያው ላይ ያዋህዱ። የይለፍ ሐረጉ መመለስ አይቻልም።",
+            syncPassShort: "ቢያንስ 8 ፊደላት ያሉት የይለፍ ሐረግ ይጠቀሙ።", syncNeedsHttps: "ምስጠራ ደህንነቱ የተጠበቀ (https) ገጽ ወይም localhost ያስፈልገዋል።",
+            syncCreated: "የማመሳሰያ ፋይል ተፈጥሯል።", syncBadPass: "መመስጠር አልተቻለም፤ የይለፍ ሐረጉ ትክክል አይደለም ወይም ፋይሉ የማመሳሰያ ፋይል አይደለም።",
+            syncMerged: "ተዋህዷል፦ {added} ተጨምሯል፣ {updated} ተዘምኗል፣ {removed} ተወግዷል።", syncWorking: "በመስራት ላይ..."
+        });
 
         let currentLanguage = localStorage.getItem("expenseLanguage") === "am" ? "am" : "en";
 
@@ -576,6 +629,87 @@
         applyTheme();
         checkLoginState();
 
+
+        // ---------- Ethiopian calendar ----------
+        // Dates are always STORED as Gregorian YYYY-MM-DD; only the display/entry changes.
+        const ETH_MONTHS = {
+            en: ["Meskerem", "Tikimt", "Hidar", "Tahsas", "Tir", "Yekatit", "Megabit", "Miazia", "Genbot", "Sene", "Hamle", "Nehase", "Pagume"],
+            am: ["መስከረም", "ጥቅምት", "ኅዳር", "ታኅሣሥ", "ጥር", "የካቲት", "መጋቢት", "ሚያዝያ", "ግንቦት", "ሰኔ", "ሐምሌ", "ነሐሴ", "ጳጉሜን"]
+        };
+        const ETH_OFFSET = 1723856;
+        const pad2 = n => String(n).padStart(2, '0');
+        function gregToJdn(y, m, d) {
+            const a = Math.floor((14 - m) / 12), y2 = y + 4800 - a, m2 = m + 12 * a - 3;
+            return d + Math.floor((153 * m2 + 2) / 5) + 365 * y2 + Math.floor(y2 / 4) - Math.floor(y2 / 100) + Math.floor(y2 / 400) - 32045;
+        }
+        function jdnToGreg(jdn) {
+            const a = jdn + 32044, b = Math.floor((4 * a + 3) / 146097), c = a - Math.floor(146097 * b / 4);
+            const d = Math.floor((4 * c + 3) / 1461), e = c - Math.floor(1461 * d / 4), m = Math.floor((5 * e + 2) / 153);
+            return { y: 100 * b + d - 4800 + Math.floor(m / 10), m: m + 3 - 12 * Math.floor(m / 10), d: e - Math.floor((153 * m + 2) / 5) + 1 };
+        }
+        function ethToJdn(y, m, d) { return ETH_OFFSET + 365 + 365 * (y - 1) + Math.floor(y / 4) + 30 * m + d - 31; }
+        function jdnToEth(jdn) {
+            const r = (jdn - ETH_OFFSET) % 1461, n = (r % 365) + 365 * Math.floor(r / 1460);
+            return { y: 4 * Math.floor((jdn - ETH_OFFSET) / 1461) + Math.floor(r / 365) - Math.floor(r / 1460), m: Math.floor(n / 30) + 1, d: (n % 30) + 1 };
+        }
+        function isoToEth(iso) { const [y, m, d] = iso.split('-').map(Number); return jdnToEth(gregToJdn(y, m, d)); }
+        function ethToIso(y, m, d) { const g = jdnToGreg(ethToJdn(y, m, d)); return `${g.y}-${pad2(g.m)}-${pad2(g.d)}`; }
+        function ethMonthDays(y, m) { return m < 13 ? 30 : (y % 4 === 3 ? 6 : 5); }
+        function isEthiopian() { return appSettings.calendar === 'ethiopian'; }
+
+        // Month key used for budgets/filters: "2026-12" (Gregorian) or "E2019-04" (Ethiopian)
+        function monthOf(iso) {
+            if (!iso || iso.length < 10) return '';
+            if (isEthiopian()) { const e = isoToEth(iso); return `E${e.y}-${pad2(e.m)}`; }
+            return iso.slice(0, 7);
+        }
+        function currentMonthKey() { return monthOf(localISO()); }
+
+        function setFormDate(iso) {
+            document.getElementById('date').value = iso;
+            if (isEthiopian()) syncEthSelects(iso);
+        }
+        function syncEthSelects(iso) { const e = isoToEth(iso || localISO()); fillEthSelects(e.y, e.m, e.d); }
+        function fillEthSelects(y, m, d) {
+            const names = ETH_MONTHS[currentLanguage === 'am' ? 'am' : 'en'];
+            const ey = isoToEth(localISO()).y;
+            const lo = Math.min(ey - 15, y), hi = Math.max(ey + 2, y);
+            const daySel = document.getElementById('ethDay'), monSel = document.getElementById('ethMonth'), yearSel = document.getElementById('ethYear');
+            daySel.innerHTML = ''; monSel.innerHTML = ''; yearSel.innerHTML = '';
+            for (let i = 1; i <= ethMonthDays(y, m); i++) daySel.add(new Option(i, i));
+            names.forEach((n, i) => monSel.add(new Option(n, i + 1)));
+            for (let i = hi; i >= lo; i--) yearSel.add(new Option(i, i));
+            daySel.value = Math.min(d, ethMonthDays(y, m)); monSel.value = m; yearSel.value = y;
+        }
+        function ethChanged() {
+            const y = +document.getElementById('ethYear').value, m = +document.getElementById('ethMonth').value;
+            const d = Math.min(+document.getElementById('ethDay').value, ethMonthDays(y, m));
+            fillEthSelects(y, m, d);
+            document.getElementById('date').value = ethToIso(y, m, d);
+        }
+        function updateDateMode() {
+            const eth = isEthiopian();
+            document.getElementById('date').style.display = eth ? 'none' : '';
+            document.getElementById('ethDateRow').style.display = eth ? 'flex' : 'none';
+            if (eth) syncEthSelects(document.getElementById('date').value || localISO());
+        }
+
+        function cyrb53(str, seed = 0) {
+            let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+            for (let i = 0; i < str.length; i++) {
+                const ch = str.charCodeAt(i);
+                h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+            }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+        }
+        // Same content => same ID on every device, so imported/legacy data merges without duplicates
+        function legacyUid(sig, n) { return 'g' + cyrb53(sig).toString(36) + '-' + n; }
+        function newUid() {
+            return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        }
+
         function localISO(d = new Date()) {
             const p = n => String(n).padStart(2, '0');
             return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
@@ -593,9 +727,9 @@
             "Card & Subscriptions", "House Rental", "Miscellaneous"
         ];
         let templatesCache = [];
-        let appSettings = { currency: "ETB ", defaultBudget: 0 };
+        let appSettings = { currency: "ETB ", defaultBudget: 0, calendar: "gregorian" };
 
-        const request = indexedDB.open("ExpenseDB", 4);
+        const request = indexedDB.open("ExpenseDB", 5);
         request.onerror = (e) => alert(t("databaseError") + e.target.errorCode);
         request.onsuccess = (e) => {
             db = e.target.result;
@@ -617,6 +751,27 @@
             if (!db.objectStoreNames.contains("templates")) {
                 db.createObjectStore("templates", { keyPath: "id", autoIncrement: true });
             }
+            if (!db.objectStoreNames.contains("tombstones")) {
+                db.createObjectStore("tombstones", { keyPath: "uid" });
+            }
+            // Give pre-existing expenses stable IDs so they can be synced between devices
+            if (e.oldVersion > 0 && e.oldVersion < 5) {
+                const expStoreUp = e.target.transaction.objectStore("expenses");
+                const counts = {};
+                expStoreUp.openCursor().onsuccess = (ev) => {
+                    const cur = ev.target.result;
+                    if (!cur) return;
+                    const v = cur.value;
+                    if (!v.uid) {
+                        const sig = `${v.date}|${v.category}|${v.amount}|${v.notes || ''}`;
+                        const n = counts[sig] = (counts[sig] || 0) + 1;
+                        v.uid = legacyUid(sig, n - 1);
+                        v.updatedAt = v.updatedAt || 0;
+                        cur.update(v);
+                    }
+                    cur.continue();
+                };
+            }
             if (!db.objectStoreNames.contains("settings")) {
                 const setStore = db.createObjectStore("settings", { keyPath: "key" });
                 setStore.put({ key: "config", currency: "ETB ", defaultBudget: 0 });
@@ -630,6 +785,7 @@
         // Format YYYY-MM-DD to DD-MM-YYYY for display
         function displayDate(isoDate) {
             if (!isoDate || isoDate.length !== 10) return isoDate;
+            if (isEthiopian()) { const e = isoToEth(isoDate); return `${pad2(e.d)}-${pad2(e.m)}-${e.y}`; }
             const [y, m, d] = isoDate.split('-');
             return `${d}-${m}-${y}`;
         }
@@ -649,6 +805,7 @@
         }
 
         function formatMonthLabel(ym) {
+            if (ym[0] === 'E') { const [ey, em] = ym.slice(1).split('-'); return `${ETH_MONTHS[currentLanguage === 'am' ? 'am' : 'en'][+em - 1]} ${ey}`; }
             const [year, month] = ym.split('-');
             const date = new Date(year, parseInt(month) - 1, 1);
             return date.toLocaleString(currentLanguage === 'am' ? 'am-ET' : 'en-US', { month: 'short', year: 'numeric' });
@@ -661,8 +818,10 @@
                 if (e.target.result) {
                     appSettings.currency = e.target.result.currency !== undefined ? e.target.result.currency : "ETB ";
                     appSettings.defaultBudget = e.target.result.defaultBudget || 0;
+                    appSettings.calendar = e.target.result.calendar === 'ethiopian' ? 'ethiopian' : 'gregorian';
                 }
                 document.getElementById('currencySelect').value = appSettings.currency;
+                document.getElementById('calendarSelect').value = appSettings.calendar;
                 document.getElementById('defaultBudgetInput').value = appSettings.defaultBudget > 0 ? appSettings.defaultBudget : '';
 
                 transaction.objectStore("categories").getAll().onsuccess = (event) => {
@@ -683,7 +842,7 @@
                                 budgetsCache = {};
                                 budgetList.forEach(b => budgetsCache[b.ym] = b.amount);
 
-                                const currentMonth = localYM();
+                                const currentMonth = currentMonthKey();
                                 if (budgetsCache[currentMonth] === undefined && appSettings.defaultBudget > 0) {
                                     budgetsCache[currentMonth] = appSettings.defaultBudget;
                                     const writeTx = db.transaction(["budgets"], "readwrite");
@@ -697,6 +856,7 @@
                                 loadExpenses();
                                 renderComparison();
                                 loadBudgetForMonth();
+                                updateDateMode();
                             };
                         };
                     };
@@ -707,10 +867,11 @@
         function saveSettings() {
             const currency = document.getElementById('currencySelect').value;
             const defaultBudget = parseFloat(document.getElementById('defaultBudgetInput').value) || 0;
-            appSettings = { currency, defaultBudget };
+            const calendar = document.getElementById('calendarSelect').value === 'ethiopian' ? 'ethiopian' : 'gregorian';
+            appSettings = { currency, defaultBudget, calendar };
 
             const tx = db.transaction(["settings"], "readwrite");
-            tx.objectStore("settings").put({ key: "config", currency, defaultBudget }).onsuccess = () => {
+            tx.objectStore("settings").put({ key: "config", currency, defaultBudget, calendar }).onsuccess = () => {
                 refreshAllViews();
             };
         }
@@ -833,13 +994,13 @@
             const prevCompB = compBSelect.value;
             const prevBudgetMonth = budgetMonthSelect.value;
 
-            const currentMonth = localYM();
+            const currentMonth = currentMonthKey();
             const monthsSet = new Set([currentMonth]);
 
             allExpensesCache.forEach(item => {
-                if (item.date && item.date.length >= 7) monthsSet.add(item.date.slice(0, 7));
+                if (item.date && item.date.length >= 7) monthsSet.add(monthOf(item.date));
             });
-            Object.keys(budgetsCache).forEach(ym => monthsSet.add(ym));
+            Object.keys(budgetsCache).forEach(ym => { if (isEthiopian() === (ym[0] === 'E')) monthsSet.add(ym); });
 
             const sortedMonths = Array.from(monthsSet).sort().reverse();
 
@@ -866,7 +1027,7 @@
             const amount = parseFloat(document.getElementById('budgetInput').value) || 0;
 
             const transaction = db.transaction(["budgets"], "readwrite");
-            transaction.objectStore("budgets").put({ ym: ym, amount: amount }).onsuccess = () => {
+            transaction.objectStore("budgets").put({ ym: ym, amount: amount, updatedAt: Date.now() }).onsuccess = () => {
                 budgetsCache[ym] = amount;
                 loadBudgetForMonth();
             };
@@ -891,7 +1052,7 @@
             let spent = 0;
             const catTotals = {};
             allExpensesCache.forEach(item => {
-                if (item.date.startsWith(ym)) {
+                if (monthOf(item.date) === ym) {
                     spent += item.amount;
                     catTotals[item.category] = (catTotals[item.category] || 0) + item.amount;
                 }
@@ -973,11 +1134,11 @@
 
             let sumA = 0, sumB = 0;
             allExpensesCache.forEach(item => {
-                if (item.date.startsWith(monthA)) {
+                if (monthOf(item.date) === monthA) {
                     totalsA[item.category] = (totalsA[item.category] || 0) + item.amount;
                     sumA += item.amount;
                 }
-                if (item.date.startsWith(monthB)) {
+                if (monthOf(item.date) === monthB) {
                     totalsB[item.category] = (totalsB[item.category] || 0) + item.amount;
                     sumB += item.amount;
                 }
@@ -1038,7 +1199,7 @@
             let total = 0;
 
             allExpensesCache.forEach(item => {
-                const matchesMonth = (selectedMonth === 'ALL' || item.date.startsWith(selectedMonth));
+                const matchesMonth = (selectedMonth === 'ALL' || monthOf(item.date) === selectedMonth);
                 
                 // Flexible date search matching (supports YYYY-MM-DD or DD-MM-YYYY)
                 const formattedDmy = displayDate(item.date).toLowerCase();
@@ -1081,7 +1242,7 @@
             editingId = id;
             const sel = document.getElementById('category');
             if (![...sel.options].some(o => o.value === item.category)) sel.add(new Option(item.category, item.category));
-            document.getElementById('date').value = item.date;
+            setFormDate(item.date);
             sel.value = item.category;
             document.getElementById('amount').value = item.amount;
             document.getElementById('notes').value = item.notes || '';
@@ -1093,7 +1254,7 @@
         function cancelEdit() {
             editingId = null;
             document.getElementById('expenseForm').reset();
-            document.getElementById('date').value = localISO();
+            setFormDate(localISO());
             setEditMode(false);
         }
 
@@ -1109,11 +1270,15 @@
             };
             const store = db.transaction(["expenses"], "readwrite").objectStore("expenses");
             let req;
-            if (editingId !== null) { newItem.id = editingId; req = store.put(newItem); }
-            else { req = store.add(newItem); }
+            newItem.updatedAt = Date.now();
+            if (editingId !== null) {
+                const old = allExpensesCache.find(x => x.id === editingId);
+                newItem.id = editingId; newItem.uid = (old && old.uid) || newUid();
+                req = store.put(newItem);
+            } else { newItem.uid = newUid(); req = store.add(newItem); }
             req.onerror = () => alert(t("databaseError") + (req.error && req.error.message));
             req.onsuccess = () => {
-                const ym = newItem.date.slice(0, 7);
+                const ym = monthOf(newItem.date);
                 document.getElementById('monthFilter').value = ym;
                 document.getElementById('compMonthB').value = ym;
                 document.getElementById('budgetMonthSelect').value = ym;
@@ -1121,14 +1286,17 @@
                 setEditMode(false);
                 refreshAllViews();
                 document.getElementById('expenseForm').reset();
-                document.getElementById('date').value = localISO();
+                setFormDate(localISO());
             };
         }
 
         function deleteExpense(id) {
             if (confirm(t("deleteExpense"))) {
-                const transaction = db.transaction(["expenses"], "readwrite");
-                transaction.objectStore("expenses").delete(id).onsuccess = () => refreshAllViews();
+                const item = allExpensesCache.find(x => x.id === id);
+                const tx = db.transaction(["expenses", "tombstones"], "readwrite");
+                tx.objectStore("expenses").delete(id);
+                if (item && item.uid) tx.objectStore("tombstones").put({ uid: item.uid, deletedAt: Date.now() });
+                tx.oncomplete = () => refreshAllViews();
             }
         }
 
@@ -1173,10 +1341,12 @@
                     const setStore = transaction.objectStore("settings");
 
                     let addedCount = 0;
+                    const sigN = {}, localUidSet = new Set(allExpensesCache.map(x => x.uid));
                     if (Array.isArray(importedExpenses)) {
                         const existingSigs = new Set(allExpensesCache.map(x => `${x.date}|${x.category}|${x.amount}|${x.notes || ''}`));
                         importedExpenses.forEach(item => {
                             if (!item || !/^\d{4}-\d{2}-\d{2}$/.test(item.date) || isNaN(parseFloat(item.amount))) return;
+                            if (item.uid && localUidSet.has(item.uid)) return;
                             if (item.category && !categoriesCache.includes(item.category)) { categoriesCache.push(item.category); catStore.put({ name: item.category }); }
                             const sig = `${item.date}|${item.category}|${item.amount}|${item.notes || ''}`;
                             if (!existingSigs.has(sig)) {
@@ -1184,7 +1354,9 @@
                                     date: item.date,
                                     category: item.category,
                                     amount: parseFloat(item.amount),
-                                    notes: item.notes || ''
+                                    notes: item.notes || '',
+                                    uid: item.uid || legacyUid(sig, (sigN[sig] = (sigN[sig] || 0) + 1) - 1),
+                                    updatedAt: item.updatedAt || 0
                                 });
                                 addedCount++;
                             }
@@ -1208,7 +1380,7 @@
                     }
 
                     if (importedSettings) {
-                        setStore.put({ key: "config", currency: importedSettings.currency, defaultBudget: importedSettings.defaultBudget || 0 });
+                        setStore.put({ key: "config", currency: importedSettings.currency, defaultBudget: importedSettings.defaultBudget || 0, calendar: importedSettings.calendar || appSettings.calendar });
                     }
 
                     transaction.oncomplete = () => {
@@ -1282,7 +1454,7 @@
                         if (existingSigs.has(sig)) continue;
                         existingSigs.add(sig);
                         if (!categoriesCache.includes(category)) { categoriesCache.push(category); catStore.put({ name: category }); }
-                        expStore.add({ date, category, amount, notes });
+                        expStore.add({ date, category, amount, notes, uid: legacyUid(sig, 0), updatedAt: 0 });
                         addedCount++;
                     }
 
@@ -1312,7 +1484,159 @@
             a.click();
         }
 
-        document.getElementById('date').value = localISO();
+        setFormDate(localISO());
+
+        // ---------- Encrypted sync (AES-GCM, key from passphrase via PBKDF2) ----------
+        const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+        const txDone = tx => new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+        function b64(buf) {
+            const u = new Uint8Array(buf); let s = '';
+            for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+            return btoa(s);
+        }
+        function unb64(s) { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+        const SYNC_ITER = 200000;
+
+        async function deriveKey(pass, salt, iter) {
+            const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+            return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        }
+        async function encryptPayload(obj, pass) {
+            const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+            const key = await deriveKey(pass, salt, SYNC_ITER);
+            const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+            return { app: 'expense-tracker-sync', v: 1, kdf: 'PBKDF2-SHA256', iter: SYNC_ITER, salt: b64(salt), iv: b64(iv), data: b64(ct) };
+        }
+        async function decryptPayload(env, pass) {
+            if (!env || env.app !== 'expense-tracker-sync' || !env.salt || !env.iv || !env.data) throw new Error('BAD_FILE');
+            const iter = Math.min(Math.max(parseInt(env.iter) || SYNC_ITER, 100000), 1000000);
+            const key = await deriveKey(pass, unb64(env.salt), iter);
+            let pt;
+            try { pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv) }, key, unb64(env.data)); }
+            catch (e) { throw new Error('BAD_PASS'); }
+            return JSON.parse(new TextDecoder().decode(pt));
+        }
+
+        async function buildSyncEnvelope(pass) {
+            const stores = ['expenses', 'tombstones', 'budgets', 'categories', 'templates'];
+            const tx = db.transaction(stores, 'readonly');
+            const [expenses, tombstones, budgets, categories, templates] = await Promise.all(stores.map(s => reqP(tx.objectStore(s).getAll())));
+            return encryptPayload({
+                v: 1, createdAt: Date.now(),
+                expenses: expenses.filter(e => e.uid).map(({ id, ...rest }) => rest),
+                tombstones, budgets,
+                categories: categories.map(c => c.name),
+                templates: templates.map(({ id, ...rest }) => rest)
+            }, pass);
+        }
+
+        // Merge rules: newest edit wins per expense; a deletion wins unless the expense was edited after it.
+        async function mergeEnvelope(env, pass) {
+            const data = await decryptPayload(env, pass);
+            const stores = ['expenses', 'tombstones', 'budgets', 'categories', 'templates'];
+            const tx = db.transaction(stores, 'readwrite');
+            const S = Object.fromEntries(stores.map(s => [s, tx.objectStore(s)]));
+            const [exps, tombs, buds, cats, tpls] = await Promise.all(stores.map(s => reqP(S[s].getAll())));
+            const localByUid = new Map(exps.filter(e => e.uid).map(e => [e.uid, e]));
+            const tombByUid = new Map(tombs.map(x => [x.uid, x]));
+            const catSet = new Set(cats.map(c => c.name));
+            const stats = { added: 0, updated: 0, removed: 0 };
+            const num = v => Number.isFinite(+v) ? +v : 0;
+
+            for (const tb of (data.tombstones || [])) {
+                if (!tb || typeof tb.uid !== 'string') continue;
+                const deletedAt = num(tb.deletedAt);
+                const known = tombByUid.get(tb.uid);
+                if (!known || known.deletedAt < deletedAt) { S.tombstones.put({ uid: tb.uid, deletedAt }); tombByUid.set(tb.uid, { uid: tb.uid, deletedAt }); }
+                const loc = localByUid.get(tb.uid);
+                if (loc && num(loc.updatedAt) <= deletedAt) { S.expenses.delete(loc.id); localByUid.delete(tb.uid); stats.removed++; }
+            }
+            for (const re of (data.expenses || [])) {
+                if (!re || typeof re.uid !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(re.date) || !Number.isFinite(+re.amount)) continue;
+                const rec = { uid: re.uid, date: re.date, category: String(re.category || '').slice(0, 100), amount: +re.amount, notes: String(re.notes || '').slice(0, 500), updatedAt: num(re.updatedAt) };
+                if (!rec.category) continue;
+                const tb = tombByUid.get(re.uid);
+                if (tb && tb.deletedAt >= rec.updatedAt) continue;
+                if (tb) { S.tombstones.delete(re.uid); tombByUid.delete(re.uid); }
+                const loc = localByUid.get(re.uid);
+                if (!loc) {
+                    S.expenses.add(rec); stats.added++;
+                    if (!catSet.has(rec.category)) { catSet.add(rec.category); S.categories.put({ name: rec.category }); }
+                } else if (rec.updatedAt > num(loc.updatedAt)) {
+                    S.expenses.put({ ...rec, id: loc.id }); stats.updated++;
+                    if (!catSet.has(rec.category)) { catSet.add(rec.category); S.categories.put({ name: rec.category }); }
+                }
+            }
+            const budByYm = new Map(buds.map(b => [b.ym, b]));
+            for (const rb of (data.budgets || [])) {
+                if (!rb || typeof rb.ym !== 'string' || !Number.isFinite(+rb.amount)) continue;
+                const loc = budByYm.get(rb.ym);
+                if (!loc || num(rb.updatedAt) > num(loc.updatedAt)) S.budgets.put({ ym: rb.ym, amount: +rb.amount, updatedAt: num(rb.updatedAt) });
+            }
+            for (const c of (data.categories || [])) {
+                if (typeof c === 'string' && c.trim() && !catSet.has(c)) { catSet.add(c); S.categories.put({ name: c.slice(0, 100) }); }
+            }
+            const tplSigs = new Set(tpls.map(x => `${x.category}|${x.amount}|${x.notes || ''}`));
+            for (const tp of (data.templates || [])) {
+                if (!tp || !tp.category || !Number.isFinite(+tp.amount)) continue;
+                const s = `${tp.category}|${+tp.amount}|${tp.notes || ''}`;
+                if (!tplSigs.has(s)) { tplSigs.add(s); S.templates.add({ category: String(tp.category), amount: +tp.amount, notes: String(tp.notes || '') }); }
+            }
+            await txDone(tx);
+            return stats;
+        }
+
+        function setSyncStatus(msg) { document.getElementById('syncStatus').textContent = msg; }
+        function getSyncPass() {
+            const pass = document.getElementById('syncPass').value;
+            if (pass.length < 8) { alert(t('syncPassShort')); return null; }
+            if (!(window.crypto && crypto.subtle)) { alert(t('syncNeedsHttps')); return null; }
+            return pass;
+        }
+
+        async function createSyncFile(share) {
+            const pass = getSyncPass(); if (!pass) return;
+            setSyncStatus(t('syncWorking'));
+            try {
+                const env = await buildSyncEnvelope(pass);
+                const name = `expense_sync_${localISO()}.enc.json`;
+                const json = JSON.stringify(env);
+                const file = new File([json], name, { type: 'application/json' });
+                if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], title: 'Expense sync' });
+                } else {
+                    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+                    const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 10000);
+                }
+                try { localStorage.setItem('expenseLastBackup', Date.now()); } catch (e) {}
+                document.getElementById('backupReminder').style.display = 'none';
+                setSyncStatus(t('syncCreated'));
+            } catch (err) {
+                if (err && err.name === 'AbortError') { setSyncStatus(''); return; }
+                setSyncStatus(t('databaseError') + (err && err.message || err));
+            }
+        }
+
+        function mergeSyncFile(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            const pass = getSyncPass(); if (!pass) return;
+            setSyncStatus(t('syncWorking'));
+            const reader = new FileReader();
+            reader.onload = async () => {
+                try {
+                    const stats = await mergeEnvelope(JSON.parse(reader.result), pass);
+                    setSyncStatus(t('syncMerged', stats));
+                    refreshAllViews();
+                } catch (err) {
+                    setSyncStatus(err && (err.message === 'BAD_PASS' || err.message === 'BAD_FILE' || err instanceof SyntaxError) ? t('syncBadPass') : t('databaseError') + (err && err.message || err));
+                }
+            };
+            reader.readAsText(file);
+        }
+        if (navigator.share) document.getElementById('syncShareBtn').style.display = '';
 
         // ---------- Backup reminder ----------
         function checkBackupReminder() {

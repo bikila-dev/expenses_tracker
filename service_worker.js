@@ -2,7 +2,7 @@
    Caches the app shell so the UI loads offline.
    Expense data itself lives in IndexedDB (already offline-first).
 */
-const CACHE_NAME = 'expense-tracker-v2';
+const CACHE_NAME = 'expense-tracker-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -47,23 +47,19 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // For navigation requests (the HTML page) use cache-first, then network
+  // For navigation requests (the HTML page): network-first so updates show immediately,
+  // falling back to the cached copy when offline
   if (request.mode === 'navigate' || request.destination === 'document') {
     event.respondWith(
-      caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
-          .then((response) => {
-            // Update cache in background
-            if (response && response.ok) {
-              const clone = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-            }
-            return response;
-          })
-          .catch(() => cached); // offline → cached version
-
-        return cached || networkFetch;
-      })
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || caches.match('./expense.html')))
     );
     return;
   }
