@@ -2,20 +2,30 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Free, private, offline expense tracker. Your data never leaves your device.">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#2563eb">
+    <script>
+        (function () {
+            var pref = 'auto';
+            try { pref = localStorage.getItem('expenseTheme') || 'auto'; } catch (e) {}
+            var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        })();
+    </script>
     <title>Expense Tracker</title>
     
-    <link rel="manifest" href='data:application/manifest+json,{"name":"Daily Expense Register Pro","short_name":"Expenses","start_url":"./expense.html","display":"standalone","background_color":"%23f1f5f9","theme_color":"%232563eb","orientation":"portrait-primary","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=\x27http://www.w3.org/2000/svg\x27 viewBox=\x270 0 100 100\x27%3E%3Crect width=\x27100\x27 height=\x27100\x27 rx=\x2720\x27 fill=\x27%232563eb\x27/%3E%3Ctext x=\x2750\x27 y=\x2768\x27 font-size=\x2755\x27 text-anchor=\x27middle\x27 fill=\x27white\x27 font-family=\x27sans-serif\x27 font-weight=\x27bold\x27%3E$%3C/text%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"},{"src":"data:image/svg+xml,%3Csvg xmlns=\x27http://www.w3.org/2000/svg\x27 viewBox=\x270 0 100 100\x27%3E%3Crect width=\x27100\x27 height=\x27100\x27 rx=\x2720\x27 fill=\x27%232563eb\x27/%3E%3Ctext x=\x2750\x27 y=\x2768\x27 font-size=\x2755\x27 text-anchor=\x27middle\x27 fill=\x27white\x27 font-family=\x27sans-serif\x27 font-weight=\x27bold\x27%3E$%3C/text%3E%3C/svg%3E","sizes":"512x512","type":"image/svg+xml"}]}'>
+    <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232563eb'/><text x='50' y='68' font-size='55' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>$</text></svg>">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232563eb'/><text x='50' y='68' font-size='55' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>$</text></svg>">
+    <link rel="apple-touch-icon" href="icon-192.png">
     
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Ethiopic", "Nyala", sans-serif; max-width: 600px; margin: 0 auto; padding: 56px 16px 16px; background: #f1f5f9; color: #1e293b; }
-        .language-switcher { position: fixed; top: 10px; right: 10px; z-index: 10001; display: flex; align-items: center; gap: 6px; background: white; padding: 6px 8px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Ethiopic", "Nyala", sans-serif; max-width: 600px; margin: 0 auto; padding: 16px; background: #f1f5f9; color: #1e293b; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+        .language-switcher { display: flex; align-items: center; gap: 6px; background: white; padding: 6px 8px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.15); font-size: 13px; }
         .language-switcher select { width: auto; margin: 0; padding: 6px 8px; font-size: 13px; }
         .card { background: white; padding: 16px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 16px; }
         h2, h3 { margin-top: 0; margin-bottom: 12px; }
@@ -99,17 +109,57 @@
             text-align: center;
             margin: 8px 0 0 0;
         }
+
+        /* Accessibility */
+        :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+        .collapse-header:focus-visible { outline-offset: 4px; border-radius: 6px; }
+        .reminder { display: none; background: #fef3c7; color: #78350f; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+        .reminder button { width: auto; margin: 8px 6px 0 0; padding: 6px 12px; font-size: 13px; }
+        .edit-btn { background: #dbeafe; color: #1d4ed8; padding: 4px 8px; border-radius: 6px; font-size: 12px; width: auto; margin: 0 4px 0 0; }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+        /* Dark mode (Auto follows the device; Light/Dark override it) */
+        html[data-theme="dark"] { color-scheme: dark; }
+        html[data-theme="dark"] body, html[data-theme="dark"] #loginScreen { background: #0f172a; color: #e2e8f0; }
+        html[data-theme="dark"] .card, html[data-theme="dark"] .login-card, html[data-theme="dark"] .language-switcher { background: #1e293b; color: #e2e8f0; }
+        html[data-theme="dark"] input, html[data-theme="dark"] select { background: #0f172a; color: #e2e8f0; border-color: #475569; }
+        html[data-theme="dark"] th, html[data-theme="dark"] td { border-color: #334155; }
+        html[data-theme="dark"] .summary-box, html[data-theme="dark"] .step-row, html[data-theme="dark"] .comp-summary, html[data-theme="dark"] .filter-row select, html[data-theme="dark"] .filter-row input { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+        html[data-theme="dark"] .summary-box span { color: #93c5fd; }
+        html[data-theme="dark"] .cat-tag { background: #334155; }
+        html[data-theme="dark"] .tpl-pill { background: #1e3a8a; border-color: #1d4ed8; color: #dbeafe; }
+        html[data-theme="dark"] .btn-outline { background: #0f172a; border-color: #334155; color: #93c5fd; }
+        html[data-theme="dark"] .progress-container, html[data-theme="dark"] .chart-track { background: #334155; }
+        html[data-theme="dark"] .chart-label, html[data-theme="dark"] .budget-stats, html[data-theme="dark"] .note-text { color: #cbd5e1; }
+        html[data-theme="dark"] .del-btn { background: #7f1d1d; color: #fecaca; }
+        html[data-theme="dark"] .edit-btn { background: #1e3a8a; color: #dbeafe; }
     </style>
 </head>
 <body>
-    <div class="language-switcher">
-        <label for="languageSelect" data-i18n="language">Language</label>
-        <select id="languageSelect" onchange="changeLanguage(this.value)" data-i18n-aria="language" aria-label="Language">
-            <option value="en">English</option>
-            <option value="am">አማርኛ</option>
-        </select>
+    <div class="top-bar">
+        <div class="language-switcher">
+            <label for="languageSelect" data-i18n="language">Language</label>
+            <select id="languageSelect" onchange="changeLanguage(this.value)" data-i18n-aria="language" aria-label="Language" style="width:auto; margin:0; padding:6px 8px; font-size:13px;">
+                <option value="en">English</option>
+                <option value="am">አማርኛ</option>
+            </select>
+        </div>
+        <div class="language-switcher">
+            <label for="themeSelect" data-i18n="theme">Theme</label>
+            <select id="themeSelect" onchange="changeTheme(this.value)" data-i18n-aria="theme" aria-label="Theme" style="width:auto; margin:0; padding:6px 8px; font-size:13px;">
+                <option value="auto" data-i18n="themeAuto">Auto</option>
+                <option value="light" data-i18n="themeLight">Light</option>
+                <option value="dark" data-i18n="themeDark">Dark</option>
+            </select>
+        </div>
     </div>
     <div id="offlineBanner" data-i18n="offlineBanner">You are offline — all data is still available from this device</div>
+
+    <div id="backupReminder" class="reminder" role="status">
+        <span data-i18n="backupReminder">It has been a while since your last backup. Your data lives only on this device.</span><br>
+        <button type="button" data-i18n="backupNow" onclick="exportBackup()">Back up now</button>
+        <button type="button" class="btn-secondary" data-i18n="dismiss" onclick="dismissBackupReminder()">Dismiss</button>
+    </div>
 
     <!-- LOGIN OVERLAY SCREEN -->
     <div id="loginScreen">
@@ -117,8 +167,7 @@
             <h2 data-i18n="secureAccess">🔒 Secure Access</h2>
             <p data-i18n="loginInstructions" style="font-size: 14px; color: #64748b; margin-bottom: 20px;">Enter your credentials to unlock your expense register.</p>
             <form onsubmit="handleLogin(event)">
-                <input type="text" id="loginUser" data-i18n-placeholder="username" placeholder="Username" required style="margin-bottom: 10px;">
-                <input type="password" id="loginPass" data-i18n-placeholder="password" placeholder="Password" required style="margin-bottom: 16px;">
+                <input type="password" id="loginPass" inputmode="numeric" autocomplete="current-password" data-i18n-placeholder="pin" placeholder="PIN" required style="margin-bottom: 16px;">
                 <button type="submit" data-i18n="unlockApp">Unlock App</button>
             </form>
             <div id="loginError" data-i18n="loginError" style="color: #dc2626; font-size: 13px; margin-top: 10px; display: none;">Invalid username or password!</div>
@@ -129,19 +178,20 @@
     <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <h2 data-i18n="dailyExpenseRegister" style="margin:0;">Daily Expense Register</h2>
-            <button type="button" data-i18n="lockApp" onclick="lockApp()" style="width: auto; padding: 6px 12px; font-size: 12px; background: #64748b; margin-bottom:0;">Lock App</button>
+            <button type="button" id="lockBtn" data-i18n="lockApp" onclick="lockApp()" style="width: auto; padding: 6px 12px; font-size: 12px; background: #64748b; margin-bottom:0;">Lock App</button>
         </div>
         
         <div id="templateContainer" class="template-bar"></div>
 
         <form id="expenseForm" onsubmit="addExpense(event)">
-            <input type="date" id="date" required>
-            <select id="category" required></select>
-            <input type="number" id="amount" data-i18n-placeholder="amount" placeholder="Amount" step="0.01" required>
+            <input type="date" id="date" data-i18n-aria="date" required>
+            <select id="category" data-i18n-aria="category" required></select>
+            <input type="number" id="amount" data-i18n-placeholder="amount" placeholder="Amount" step="0.01" min="0.01" inputmode="decimal" required>
             <input type="text" id="notes" data-i18n-placeholder="notesOptional" placeholder="Notes / Vendor (Optional)">
             <div class="btn-group">
-                <button type="submit" data-i18n="saveExpense" style="flex:2; margin-bottom:0;">Save Expense</button>
+                <button type="submit" id="saveBtn" data-i18n="saveExpense" style="flex:2; margin-bottom:0;">Save Expense</button>
                 <button type="button" data-i18n="savePreset" class="btn-outline" style="flex:1; margin-bottom:0;" onclick="saveAsTemplate()">+ Save Preset</button>
+                <button type="button" id="cancelEditBtn" class="btn-outline" data-i18n="cancel" style="flex:1; margin-bottom:0; display:none;" onclick="cancelEdit()">Cancel</button>
             </div>
         </form>
     </div>
@@ -261,6 +311,11 @@
                     <option value="$">$ (USD)</option>
                     <option value="€">€ (EUR)</option>
                     <option value="£">£ (GBP)</option>
+                    <option value="KES ">KES</option>
+                    <option value="NGN ">NGN</option>
+                    <option value="INR ">INR</option>
+                    <option value="SAR ">SAR</option>
+                    <option value="AED ">AED</option>
                     <option value="">None</option>
                 </select>
             </div>
@@ -269,6 +324,14 @@
                 <span data-i18n="defaultMonthlyBudget" style="flex:1;">Default Monthly Budget Rollover:</span>
                 <input type="number" id="defaultBudgetInput" placeholder="0" step="1" onchange="saveSettings()" />
             </div>
+
+            <div data-i18n="appLock" style="font-size: 14px; font-weight: bold; margin: 12px 0 8px 0;">App lock (optional PIN)</div>
+            <div class="btn-group">
+                <input type="password" id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="8" data-i18n-placeholder="pin" placeholder="PIN" style="margin-bottom:0;">
+                <button type="button" class="btn-secondary" data-i18n="setPin" style="width:auto; margin-bottom:0; padding:0 14px;" onclick="setPin()">Set PIN</button>
+                <button type="button" class="btn-secondary" data-i18n="removePin" style="width:auto; margin-bottom:0; padding:0 14px;" onclick="removePin()">Remove PIN</button>
+            </div>
+            <p data-i18n="pinNote" style="font-size:12px; color:#64748b; margin:6px 0 0 0;">A PIN only hides the screen on this device; it does not encrypt your data.</p>
 
             <div data-i18n="manageCategories" style="font-size: 14px; font-weight: bold; margin: 12px 0 8px 0;">Manage Expense Categories</div>
             <form id="categoryForm" onsubmit="addCategory(event)" style="display:flex; gap:8px; margin-bottom:10px;">
@@ -293,6 +356,7 @@
             <button type="button" data-i18n="downloadCsv" class="btn-excel" onclick="exportCSV()">Download CSV</button>
             <button type="button" data-i18n="importCsv" class="btn-excel" style="background:#0284c7;" onclick="document.getElementById('importCsvFile').click()">Import CSV</button>
         </div>
+        <button type="button" id="installBtn" class="btn-secondary" data-i18n="installApp" style="display:none; margin-top:8px;" onclick="installApp()">Install app</button>
         <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
         <input type="file" id="importCsvFile" accept=".csv" style="display:none" onchange="importCSVFile(event)">
     </div>
@@ -329,7 +393,7 @@
                 comparisonNoChange: "<span class=\"diff-neutral\">No change</span> between {monthA} and {monthB}",
                 deleteExpense: "Delete this expense from database?", syncComplete: "Sync complete! Restored {count} new expenses, budgets, categories, and presets.",
                 backupError: "Error reading backup file.", csvComplete: "CSV import complete! Successfully added {count} new expense records.",
-                csvError: "Error parsing CSV file.", offlineReady: "Offline-ready (Service Worker active)",
+                csvError: "Error parsing CSV file.", offlineReady: "",
                 emptyCsv: "Empty CSV file"
             },
             am: {
@@ -367,6 +431,30 @@
             }
         };
 
+        Object.assign(translations.en, {
+            loginInstructions: "Enter your PIN to unlock.", pin: "PIN", loginError: "Incorrect PIN.",
+            appLock: "App lock (optional PIN)", setPin: "Set PIN", removePin: "Remove PIN",
+            pinSet: "PIN saved. The app will ask for it when reopened.", pinRemoved: "PIN removed.",
+            pinTooShort: "Use at least 4 digits.", pinNote: "A PIN only hides the screen on this device; it does not encrypt your data.",
+            edit: "Edit", cancel: "Cancel", updateExpense: "Update Expense", invalidAmount: "Enter an amount greater than 0.",
+            backupReminder: "It has been a while since your last backup. Your data lives only on this device.",
+            backupNow: "Back up now", dismiss: "Dismiss", installApp: "Install app",
+            rowsSkipped: "{count} rows skipped (invalid date or amount)."
+        });
+        Object.assign(translations.am, {
+            loginInstructions: "ለመክፈት ፒንዎን ያስገቡ።", pin: "ፒን", loginError: "ፒኑ ትክክል አይደለም።",
+            appLock: "የመተግበሪያ መቆለፊያ (አማራጭ ፒን)", setPin: "ፒን አስቀምጥ", removePin: "ፒን አስወግድ",
+            pinSet: "ፒኑ ተቀምጧል። መተግበሪያው ሲከፈት ይጠይቃል።", pinRemoved: "ፒኑ ተወግዷል።",
+            pinTooShort: "ቢያንስ 4 አሃዞች ይጠቀሙ።", pinNote: "ፒን ስክሪኑን ብቻ ይደብቃል፤ ውሂብዎን አያመሰጥርም።",
+            edit: "አርም", cancel: "ተው", updateExpense: "ወጪውን አዘምን", invalidAmount: "ከ0 የሚበልጥ መጠን ያስገቡ።",
+            backupReminder: "ምትኬ ካደረጉ ቆይቷል። ውሂብዎ በዚህ መሣሪያ ላይ ብቻ ነው የሚገኘው።",
+            backupNow: "አሁን ምትኬ አድርግ", dismiss: "ዝጋ", installApp: "መተግበሪያውን ጫን",
+            rowsSkipped: "{count} ረድፎች ተዘለዋል (ልክ ያልሆነ ቀን ወይም መጠን)።"
+        });
+
+        Object.assign(translations.en, { theme: "Theme", themeAuto: "Auto", themeLight: "Light", themeDark: "Dark" });
+        Object.assign(translations.am, { theme: "ገጽታ", themeAuto: "ራስ-ሰር", themeLight: "ብርሃን", themeDark: "ጨለማ" });
+
         let currentLanguage = localStorage.getItem("expenseLanguage") === "am" ? "am" : "en";
 
         function t(key, params = {}) {
@@ -387,6 +475,7 @@
             });
             document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
                 element.placeholder = t(element.dataset.i18nPlaceholder);
+                element.setAttribute("aria-label", element.placeholder);
             });
             document.querySelectorAll("[data-i18n-title]").forEach(element => {
                 element.title = t(element.dataset.i18nTitle);
@@ -396,6 +485,26 @@
             });
         }
 
+        function resolveTheme(pref) {
+            return pref === 'dark' || (pref === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        }
+        function applyTheme() {
+            let pref = 'auto';
+            try { pref = localStorage.getItem('expenseTheme') || 'auto'; } catch (e) {}
+            const theme = resolveTheme(pref);
+            document.documentElement.setAttribute('data-theme', theme);
+            document.getElementById('themeSelect').value = pref;
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f172a' : '#2563eb');
+        }
+        function changeTheme(pref) {
+            try { localStorage.setItem('expenseTheme', pref); } catch (e) {}
+            applyTheme();
+        }
+        if (window.matchMedia) {
+            matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+        }
+
         function changeLanguage(language) {
             currentLanguage = language === "am" ? "am" : "en";
             localStorage.setItem("expenseLanguage", currentLanguage);
@@ -403,31 +512,59 @@
             if (db) refreshAllViews();
         }
 
-        const STATIC_USER = "user";
-        const STATIC_PASS = "1234";
+        const PIN_KEY = "expensePinHash";
 
-        function checkLoginState() {
-            if (sessionStorage.getItem("isLoggedIn") === "true") {
-                document.getElementById('loginScreen').style.display = 'none';
-            } else {
-                document.getElementById('loginScreen').style.display = 'flex';
+        async function hashPin(pin) {
+            const input = "expense-tracker:" + pin;
+            if (window.crypto && crypto.subtle) {
+                const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+                return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
             }
+            let h = 0;
+            for (const c of input) h = (h * 31 + c.charCodeAt(0)) | 0;
+            return "x" + h;
         }
 
-        function handleLogin(e) {
-            e.preventDefault();
-            const u = document.getElementById('loginUser').value.trim();
-            const p = document.getElementById('loginPass').value.trim();
+        function hasPin() {
+            try { return !!localStorage.getItem(PIN_KEY); } catch (e) { return false; }
+        }
 
-            if (u === STATIC_USER && p === STATIC_PASS) {
+        function checkLoginState() {
+            const locked = hasPin() && sessionStorage.getItem("isLoggedIn") !== "true";
+            document.getElementById('loginScreen').style.display = locked ? 'flex' : 'none';
+            document.getElementById('lockBtn').style.display = hasPin() ? '' : 'none';
+            if (locked) document.getElementById('loginPass').focus();
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const entered = await hashPin(document.getElementById('loginPass').value.trim());
+            if (entered === localStorage.getItem(PIN_KEY)) {
                 sessionStorage.setItem("isLoggedIn", "true");
                 document.getElementById('loginError').style.display = 'none';
-                document.getElementById('loginScreen').style.display = 'none';
-                document.getElementById('loginUser').value = '';
                 document.getElementById('loginPass').value = '';
+                checkLoginState();
             } else {
                 document.getElementById('loginError').style.display = 'block';
             }
+        }
+
+        async function setPin() {
+            const input = document.getElementById('pinInput');
+            const pin = input.value.trim();
+            if (!/^\d{4,8}$/.test(pin)) { alert(t("pinTooShort")); return; }
+            localStorage.setItem(PIN_KEY, await hashPin(pin));
+            sessionStorage.setItem("isLoggedIn", "true");
+            input.value = '';
+            checkLoginState();
+            alert(t("pinSet"));
+        }
+
+        function removePin() {
+            localStorage.removeItem(PIN_KEY);
+            sessionStorage.removeItem("isLoggedIn");
+            checkLoginState();
+            alert(t("pinRemoved"));
         }
 
         function lockApp() {
@@ -436,7 +573,17 @@
         }
 
         applyLanguage();
+        applyTheme();
         checkLoginState();
+
+        function localISO(d = new Date()) {
+            const p = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+        }
+        function localYM() { return localISO().slice(0, 7); }
+        function escapeHtml(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
 
         let db;
         let allExpensesCache = [];
@@ -497,6 +644,8 @@
                 content.classList.add('open');
                 icon.innerHTML = t('collapse');
             }
+            const hdr = content.previousElementSibling;
+            if (hdr) hdr.setAttribute('aria-expanded', content.classList.contains('open'));
         }
 
         function formatMonthLabel(ym) {
@@ -534,7 +683,7 @@
                                 budgetsCache = {};
                                 budgetList.forEach(b => budgetsCache[b.ym] = b.amount);
 
-                                const currentMonth = new Date().toISOString().slice(0, 7);
+                                const currentMonth = localYM();
                                 if (budgetsCache[currentMonth] === undefined && appSettings.defaultBudget > 0) {
                                     budgetsCache[currentMonth] = appSettings.defaultBudget;
                                     const writeTx = db.transaction(["budgets"], "readwrite");
@@ -634,7 +783,7 @@
             categoriesCache.forEach(cat => {
                 const tag = document.createElement('div');
                 tag.className = 'cat-tag';
-                tag.innerHTML = `<span>${cat}</span>`;
+                tag.innerHTML = `<span>${escapeHtml(cat)}</span>`;
                 if (categoriesCache.length > 1) {
                     const delBtn = document.createElement('button');
                     delBtn.className = 'cat-del';
@@ -684,7 +833,7 @@
             const prevCompB = compBSelect.value;
             const prevBudgetMonth = budgetMonthSelect.value;
 
-            const currentMonth = new Date().toISOString().slice(0, 7);
+            const currentMonth = localYM();
             const monthsSet = new Set([currentMonth]);
 
             allExpensesCache.forEach(item => {
@@ -800,7 +949,7 @@
                 row.className = 'chart-row';
                 row.innerHTML = `
                     <div class="chart-label">
-                        <span><strong>${cat}</strong></span>
+                        <span><strong>${escapeHtml(cat)}</strong></span>
                         <span>${formatMoney(amt)} (${pct}%)</span>
                     </div>
                     <div class="chart-track">
@@ -873,7 +1022,7 @@
 
                 const row = tbody.insertRow();
                 row.innerHTML = `
-                    <td>${cat}</td>
+                    <td>${escapeHtml(cat)}</td>
                     <td class="num">${formatMoney(valA)}</td>
                     <td class="num">${formatMoney(valB)}</td>
                     <td class="num ${diffClass}">${diffText}</td>
@@ -903,37 +1052,76 @@
                 if (matchesMonth && matchesSearch) {
                     total += item.amount;
                     const row = tbody.insertRow();
-                    const noteHtml = item.notes ? `<span class="note-text">${item.notes}</span>` : '';
+                    const noteHtml = item.notes ? `<span class="note-text">${escapeHtml(item.notes)}</span>` : '';
                     row.innerHTML = `
                         <td>${displayDate(item.date)}</td>
-                        <td><strong>${item.category}</strong>${noteHtml}</td>
+                        <td><strong>${escapeHtml(item.category)}</strong>${noteHtml}</td>
                         <td class="num">${formatMoney(item.amount)}</td>
-                        <td class="num"><button class="del-btn" onclick="deleteExpense(${item.id})">✕</button></td>
+                        <td class="num" style="white-space:nowrap;"><button class="edit-btn" aria-label="${t('edit')}" onclick="editExpense(${item.id})">✎</button><button class="del-btn" aria-label="${t('deleteExpense')}" onclick="deleteExpense(${item.id})">✕</button></td>
                     `;
                 }
             });
             document.getElementById('total').innerText = formatMoney(total);
             document.getElementById('registerCount').innerText = allExpensesCache.length;
+            checkBackupReminder();
+        }
+
+        let editingId = null;
+
+        function setEditMode(on) {
+            const btn = document.getElementById('saveBtn');
+            btn.dataset.i18n = on ? 'updateExpense' : 'saveExpense';
+            btn.textContent = t(btn.dataset.i18n);
+            document.getElementById('cancelEditBtn').style.display = on ? '' : 'none';
+        }
+
+        function editExpense(id) {
+            const item = allExpensesCache.find(x => x.id === id);
+            if (!item) return;
+            editingId = id;
+            const sel = document.getElementById('category');
+            if (![...sel.options].some(o => o.value === item.category)) sel.add(new Option(item.category, item.category));
+            document.getElementById('date').value = item.date;
+            sel.value = item.category;
+            document.getElementById('amount').value = item.amount;
+            document.getElementById('notes').value = item.notes || '';
+            setEditMode(true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            document.getElementById('amount').focus();
+        }
+
+        function cancelEdit() {
+            editingId = null;
+            document.getElementById('expenseForm').reset();
+            document.getElementById('date').value = localISO();
+            setEditMode(false);
         }
 
         function addExpense(e) {
             e.preventDefault();
+            const amount = parseFloat(document.getElementById('amount').value);
+            if (!(amount > 0)) { alert(t("invalidAmount")); return; }
             const newItem = {
                 date: document.getElementById('date').value,
                 category: document.getElementById('category').value,
-                amount: parseFloat(document.getElementById('amount').value),
+                amount: amount,
                 notes: document.getElementById('notes').value.trim()
             };
-
-            const transaction = db.transaction(["expenses"], "readwrite");
-            transaction.objectStore("expenses").add(newItem).onsuccess = () => {
+            const store = db.transaction(["expenses"], "readwrite").objectStore("expenses");
+            let req;
+            if (editingId !== null) { newItem.id = editingId; req = store.put(newItem); }
+            else { req = store.add(newItem); }
+            req.onerror = () => alert(t("databaseError") + (req.error && req.error.message));
+            req.onsuccess = () => {
                 const ym = newItem.date.slice(0, 7);
                 document.getElementById('monthFilter').value = ym;
                 document.getElementById('compMonthB').value = ym;
                 document.getElementById('budgetMonthSelect').value = ym;
+                editingId = null;
+                setEditMode(false);
                 refreshAllViews();
                 document.getElementById('expenseForm').reset();
-                document.getElementById('date').valueAsDate = new Date();
+                document.getElementById('date').value = localISO();
             };
         }
 
@@ -957,6 +1145,8 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
+            try { localStorage.setItem('expenseLastBackup', Date.now()); } catch (e) {}
+            document.getElementById('backupReminder').style.display = 'none';
             a.download = `expense_pro_sync_${new Date().toISOString().slice(0,10)}.json`;
             a.click();
         }
@@ -984,8 +1174,10 @@
 
                     let addedCount = 0;
                     if (Array.isArray(importedExpenses)) {
-                        const existingSigs = new Set(allExpensesCache.map(x => `${x.date}|${x.category}|${x.amount}|${x.notes}`));
+                        const existingSigs = new Set(allExpensesCache.map(x => `${x.date}|${x.category}|${x.amount}|${x.notes || ''}`));
                         importedExpenses.forEach(item => {
+                            if (!item || !/^\d{4}-\d{2}-\d{2}$/.test(item.date) || isNaN(parseFloat(item.amount))) return;
+                            if (item.category && !categoriesCache.includes(item.category)) { categoriesCache.push(item.category); catStore.put({ name: item.category }); }
                             const sig = `${item.date}|${item.category}|${item.amount}|${item.notes || ''}`;
                             if (!existingSigs.has(sig)) {
                                 expStore.add({
@@ -1008,7 +1200,11 @@
                     }
 
                     if (Array.isArray(importedTpls)) {
-                        importedTpls.forEach(t => tplStore.add({ category: t.category, amount: parseFloat(t.amount), notes: t.notes || '' }));
+                        const tplSigs = new Set(templatesCache.map(x => `${x.category}|${x.amount}|${x.notes || ''}`));
+                        importedTpls.forEach(tp => {
+                            const s = `${tp.category}|${parseFloat(tp.amount)}|${tp.notes || ''}`;
+                            if (!tplSigs.has(s)) { tplSigs.add(s); tplStore.add({ category: tp.category, amount: parseFloat(tp.amount), notes: tp.notes || '' }); }
+                        });
                     }
 
                     if (importedSettings) {
@@ -1026,60 +1222,72 @@
             reader.readAsText(file);
         }
 
+        function parseCSV(text) {
+            const rows = []; let row = [], val = '', q = false;
+            text = text.replace(/^\uFEFF/, '');
+            for (let i = 0; i < text.length; i++) {
+                const c = text[i];
+                if (q) {
+                    if (c === '"') { if (text[i + 1] === '"') { val += '"'; i++; } else q = false; }
+                    else val += c;
+                } else if (c === '"') q = true;
+                else if (c === ',') { row.push(val); val = ''; }
+                else if (c === '\n' || c === '\r') {
+                    if (c === '\r' && text[i + 1] === '\n') i++;
+                    row.push(val); val = '';
+                    if (row.some(x => x.trim() !== '')) rows.push(row);
+                    row = [];
+                }
+                else val += c;
+            }
+            row.push(val);
+            if (row.some(x => x.trim() !== '')) rows.push(row);
+            return rows;
+        }
+
+        function normalizeDate(s) {
+            s = String(s).trim();
+            let y, m, d, r;
+            if ((r = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/))) { y = +r[1]; m = +r[2]; d = +r[3]; }
+            else if ((r = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/))) { d = +r[1]; m = +r[2]; y = +r[3]; }
+            else return null;
+            const dt = new Date(y, m - 1, d);
+            if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+            return localISO(dt);
+        }
+
         function importCSVFile(event) {
             const file = event.target.files[0];
             if (!file) return;
-
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
-                    const text = e.target.result;
-                    const lines = text.split(/\r\n|\n/);
-                    if (lines.length < 2) throw new Error(t("emptyCsv"));
+                    const rows = parseCSV(e.target.result);
+                    if (rows.length < 2) throw new Error(t("emptyCsv"));
 
-                    const transaction = db.transaction(["expenses"], "readwrite");
+                    const transaction = db.transaction(["expenses", "categories"], "readwrite");
                     const expStore = transaction.objectStore("expenses");
-                    const existingSigs = new Set(allExpensesCache.map(x => `${x.date}|${x.category}|${x.amount}|${x.notes}`));
+                    const catStore = transaction.objectStore("categories");
+                    const existingSigs = new Set(allExpensesCache.map(x => `${x.date}|${x.category}|${x.amount}|${x.notes || ''}`));
 
-                    let addedCount = 0;
-                    for (let i = 1; i < lines.length; i++) {
-                        const line = lines[i].trim();
-                        if (!line) continue;
-
-                        const row = [];
-                        let inQuotes = false;
-                        let currentVal = '';
-                        for (let char of line) {
-                            if (char === '"') {
-                                inQuotes = !inQuotes;
-                            } else if (char === ',' && !inQuotes) {
-                                row.push(currentVal.trim());
-                                currentVal = '';
-                            } else {
-                                currentVal += char;
-                            }
-                        }
-                        row.push(currentVal.trim());
-
-                        if (row.length >= 3) {
-                            const date = row[0].replace(/^["']|["']$/g, '');
-                            const category = row[1].replace(/^["']|["']$/g, '');
-                            const amount = parseFloat(row[2]);
-                            const notes = row[3] ? row[3].replace(/^["']|["']$/g, '').replace(/""/g, '"') : '';
-
-                            if (date && category && !isNaN(amount)) {
-                                const sig = `${date}|${category}|${amount}|${notes}`;
-                                if (!existingSigs.has(sig)) {
-                                    expStore.add({ date, category, amount, notes });
-                                    existingSigs.add(sig);
-                                    addedCount++;
-                                }
-                            }
-                        }
+                    let addedCount = 0, skipped = 0;
+                    for (let i = 1; i < rows.length; i++) {
+                        const row = rows[i];
+                        const date = normalizeDate(row[0] || '');
+                        const category = (row[1] || '').trim();
+                        const amount = parseFloat(String(row[2] || '').replace(/,/g, ''));
+                        const notes = (row[3] || '').trim();
+                        if (!date || !category || !(amount >= 0)) { skipped++; continue; }
+                        const sig = `${date}|${category}|${amount}|${notes}`;
+                        if (existingSigs.has(sig)) continue;
+                        existingSigs.add(sig);
+                        if (!categoriesCache.includes(category)) { categoriesCache.push(category); catStore.put({ name: category }); }
+                        expStore.add({ date, category, amount, notes });
+                        addedCount++;
                     }
 
                     transaction.oncomplete = () => {
-                        alert(t("csvComplete", { count: addedCount }));
+                        alert(t("csvComplete", { count: addedCount }) + (skipped ? "\n" + t("rowsSkipped", { count: skipped }) : ""));
                         refreshAllViews();
                     };
                 } catch (err) {
@@ -1087,15 +1295,16 @@
                 }
             };
             reader.readAsText(file);
+            event.target.value = '';
         }
 
         function exportCSV() {
-            let csv = "Date,Category,Amount,Notes\n";
+            let csv = "\uFEFFDate,Category,Amount,Notes\n";
             allExpensesCache.forEach(item => {
                 const safeNotes = `"${(item.notes || '').replace(/"/g, '""')}"`;
-                csv += `${item.date},"${item.category}",${item.amount.toFixed(2)},${safeNotes}\n`;
+                csv += `${item.date},"${item.category.replace(/"/g, '""')}",${item.amount.toFixed(2)},${safeNotes}\n`;
             });
-            const blob = new Blob([csv], { type: "text/csv" });
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -1103,7 +1312,52 @@
             a.click();
         }
 
-        document.getElementById('date').valueAsDate = new Date();
+        document.getElementById('date').value = localISO();
+
+        // ---------- Backup reminder ----------
+        function checkBackupReminder() {
+            const box = document.getElementById('backupReminder');
+            try {
+                const now = Date.now();
+                if (!localStorage.getItem('expenseFirstSeen')) localStorage.setItem('expenseFirstSeen', now);
+                const last = +(localStorage.getItem('expenseLastBackup') || localStorage.getItem('expenseFirstSeen'));
+                const snooze = +(localStorage.getItem('expenseReminderSnooze') || 0);
+                const due = allExpensesCache.length > 0 && now - last > 30 * 86400000 && now > snooze;
+                box.style.display = due ? 'block' : 'none';
+            } catch (e) { box.style.display = 'none'; }
+        }
+        function dismissBackupReminder() {
+            try { localStorage.setItem('expenseReminderSnooze', Date.now() + 7 * 86400000); } catch (e) {}
+            document.getElementById('backupReminder').style.display = 'none';
+        }
+
+        // ---------- Install button ----------
+        let deferredInstall = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstall = e;
+            document.getElementById('installBtn').style.display = 'block';
+        });
+        function installApp() {
+            if (!deferredInstall) return;
+            deferredInstall.prompt();
+            deferredInstall.userChoice.finally(() => {
+                deferredInstall = null;
+                document.getElementById('installBtn').style.display = 'none';
+            });
+        }
+
+        // Ask the browser not to evict our data when storage is low
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+        // Keyboard-accessible collapsible sections
+        document.querySelectorAll('.collapse-header').forEach(h => {
+            h.setAttribute('role', 'button');
+            h.setAttribute('tabindex', '0');
+            h.setAttribute('aria-expanded', 'false');
+            h.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); h.click(); } });
+        });
+        document.getElementById('offlineBanner').setAttribute('role', 'status');
 
         // ---------- PWA / Service Worker + Offline support ----------
         // Registers the Service Worker so the app shell is cached.
@@ -1133,42 +1387,7 @@
                         const statusEl = document.getElementById('swStatus');
                         if (statusEl) statusEl.textContent = t('offlineReady');
                     })
-                    .catch(() => {
-                        // Single-file fallback: create SW from a Blob
-                        const swCode = `
-const CACHE_NAME = 'expense-tracker-v1';
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./','./expense.html']).then(() => self.skipWaiting())));
-});
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim()));
-});
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  const url = new URL(e.request.url);
-  if (url.origin !== self.location.origin) return;
-  e.respondWith(
-    caches.match(e.request).then((cached) => {
-      const net = fetch(e.request).then((res) => {
-        if (res && res.ok) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || net;
-    })
-  );
-});
-                        `;
-                        const blob = new Blob([swCode], { type: 'application/javascript' });
-                        const blobUrl = URL.createObjectURL(blob);
-                        registerSW(blobUrl)
-                            .then((reg) => {
-                                console.log('Service Worker (Blob) registered:', reg.scope);
-                            })
-                            .catch((err) => console.warn('SW registration failed:', err));
-                    });
+                    .catch((err) => console.warn('SW registration failed:', err));
             });
         }
     </script>

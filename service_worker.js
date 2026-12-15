@@ -2,18 +2,22 @@
    Caches the app shell so the UI loads offline.
    Expense data itself lives in IndexedDB (already offline-first).
 */
-const CACHE_NAME = 'expense-tracker-v1';
+const CACHE_NAME = 'expense-tracker-v2';
 const APP_SHELL = [
   './',
+  './index.html',
   './expense.html',
-  './index.html'   // in case the host renames it
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 // Install: pre-cache the app shell
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL.filter(Boolean)))
+      // Add files one by one so a single missing file can't break the whole install
+      .then((cache) => Promise.all(APP_SHELL.map((url) => cache.add(url).catch(() => null))))
       .then(() => self.skipWaiting())
       .catch((err) => console.warn('SW install cache error:', err))
   );
