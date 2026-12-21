@@ -179,6 +179,13 @@
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <h2 data-i18n="dailyExpenseRegister" style="margin:0;">Daily Expense Register</h2>
             <button type="button" id="lockBtn" data-i18n="lockApp" onclick="lockApp()" style="width: auto; padding: 6px 12px; font-size: 12px; background: #64748b; margin-bottom:0;">Lock App</button>
+             <h5>
+        Welcome, <span id="userName">Loading...</span>
+    </h5>
+    <button class="btn btn-danger" onclick="logoutUser()">
+    <i class="bi bi-box-arrow-right"></i>
+    Logout
+</button>
         </div>
         
         <div id="templateContainer" class="template-bar"></div>
@@ -1715,6 +1722,14 @@
             });
         }
     </script>
+    <script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    checkAuthentication();
+});
+</script>
     <p id="swStatus"></p>
 </body>
 </html>
