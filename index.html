@@ -2,23 +2,4 @@
 <html lang="en"><head><meta charset="UTF-8">
 <meta http-equiv="refresh" content="0; url=expense.html">
 <title>Expense Tracker</title></head>
-<body><a href="expense.html">Open Expense Tracker</a>
-<script src="js/api.js"></script>
-<script src="js/auth.js"></script>
-
-<script>
-document.getElementById("loginForm").addEventListener("submit", async function(e) {
-    e.preventDefault();
-
-    const email = document.getElementById("email").value;
-    const password = document.getElementById("password").value;
-
-    try {
-        const result = await loginUser(email, password);
-        alert("Login successful!");
-    } catch (error) {
-        alert(error.message);
-    }
-});
-</script>
-</body></html>
+<body><a href="expense.html">Open Expense Tracker</a></body></html>
