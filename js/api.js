@@ -1,4 +1,4 @@
-const API_URL = "https://jubilant-yodel-pqvppgpjvv4hrrxp-8000.app.github.dev";
+const API_URL = "https://jubilant-yodel-pqvppgpjvv4hrrxp-8000.app.github.dev/";
 
 async function apiRequest(endpoint, method = "GET", data = null) {
 
