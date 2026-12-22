@@ -2,14 +2,19 @@
    Caches the app shell so the UI loads offline.
    Expense data itself lives in IndexedDB (already offline-first).
 */
-const CACHE_NAME = 'expense-tracker-v3';
+const CACHE_NAME = 'expense-tracker-v4';
 const APP_SHELL = [
   './',
   './index.html',
   './expense.html',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './js/api.js',
+  './js/auth.js',
+  './js/categories.js',
+  './js/expenses.js',
+  './js/sync.js'
 ];
 
 // Install: pre-cache the app shell

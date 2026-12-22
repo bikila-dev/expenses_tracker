@@ -31,3 +31,7 @@ Or just open `expense.html` in a browser (offline install needs https hosting).
 
 ## Files
 `expense.html` app · `service_worker.js` offline cache · `manifest.json` + `icon-*.png` install info · `index.html` redirect
+
+## Account & automatic sync
+Works offline first. Sign in (Account card) to sync with your Laravel API: set the address in the card or `DEFAULT_API_URL` in `js/api.js`.
+Backend: `POST /api/sync` (see the backend repo's CHANGES.md). Run `php artisan migrate` there first.

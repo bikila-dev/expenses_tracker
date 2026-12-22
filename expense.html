@@ -387,6 +387,31 @@
         <input type="file" id="importCsvFile" accept=".csv" style="display:none" onchange="importCSVFile(event)">
     </div>
 
+    <!-- ACCOUNT & AUTOMATIC SYNC CARD -->
+    <div class="card" id="accountCard">
+        <h3 data-i18n="acctTitle">Account &amp; automatic sync</h3>
+        <p data-i18n="acctIntro" style="font-size:13px;color:#64748b;margin:0 0 12px 0;">Sign in to keep your data safe on the server and in sync across your devices. The app keeps working offline and syncs when you are back online.</p>
+        <div id="acctSignedOut">
+            <input type="text" id="acctServer" inputmode="url" autocapitalize="off" autocomplete="off" data-i18n-placeholder="acctServerPlaceholder" placeholder="Server address (e.g. https://api.yourdomain.com/api)">
+            <input type="text" id="acctName" autocomplete="name" data-i18n-placeholder="acctNamePlaceholder" placeholder="Name (only for new accounts)">
+            <input type="email" id="acctEmail" autocomplete="username" data-i18n-placeholder="acctEmailPlaceholder" placeholder="Email">
+            <input type="password" id="acctPassword" autocomplete="current-password" data-i18n-placeholder="acctPasswordPlaceholder" placeholder="Password (8+ characters)">
+            <div class="btn-group">
+                <button type="button" data-i18n="acctSignIn" onclick="acctSignIn()">Sign in</button>
+                <button type="button" class="btn-secondary" data-i18n="acctCreate" onclick="acctRegister()">Create account</button>
+            </div>
+        </div>
+        <div id="acctSignedIn" style="display:none;">
+            <div id="acctWho" style="font-weight:600; margin-bottom:10px;"></div>
+            <div class="btn-group">
+                <button type="button" data-i18n="acctSyncNow" onclick="cloudSyncNow(true)">Sync now</button>
+                <button type="button" class="btn-secondary" data-i18n="acctSignOut" onclick="acctSignOut()">Sign out</button>
+            </div>
+        </div>
+        <p id="acctStatus" role="status" style="font-size:13px;font-weight:600;margin:10px 0 0 0;"></p>
+        <p data-i18n="acctNote" style="font-size:12px;color:#64748b;margin:8px 0 0 0;">Data on the server is stored in readable form so you can recover it on any device. It is not end-to-end encrypted like the encrypted sync file below.</p>
+    </div>
+
     <!-- ENCRYPTED SYNC CARD -->
     <div class="card">
         <h3 data-i18n="syncTitle">Encrypted sync between devices (optional)</h3>
@@ -519,6 +544,37 @@
             syncPassShort: "ቢያንስ 8 ፊደላት ያሉት የይለፍ ሐረግ ይጠቀሙ።", syncNeedsHttps: "ምስጠራ ደህንነቱ የተጠበቀ (https) ገጽ ወይም localhost ያስፈልገዋል።",
             syncCreated: "የማመሳሰያ ፋይል ተፈጥሯል።", syncBadPass: "መመስጠር አልተቻለም፤ የይለፍ ሐረጉ ትክክል አይደለም ወይም ፋይሉ የማመሳሰያ ፋይል አይደለም።",
             syncMerged: "ተዋህዷል፦ {added} ተጨምሯል፣ {updated} ተዘምኗል፣ {removed} ተወግዷል።", syncWorking: "በመስራት ላይ..."
+        });
+
+        Object.assign(translations.en, {
+            acctTitle: "Account & automatic sync",
+            acctIntro: "Sign in to keep your data safe on the server and in sync across your devices. The app keeps working offline and syncs when you are back online.",
+            acctServerPlaceholder: "Server address (e.g. https://api.yourdomain.com/api)", acctNamePlaceholder: "Name (only for new accounts)",
+            acctEmailPlaceholder: "Email", acctPasswordPlaceholder: "Password (8+ characters)",
+            acctSignIn: "Sign in", acctCreate: "Create account", acctSignedInAs: "Signed in as {email}",
+            acctSyncNow: "Sync now", acctSignOut: "Sign out",
+            acctSynced: "Synced at {time}: {added} added, {updated} updated, {removed} removed.",
+            acctOffline: "You are offline. Your changes are saved on this device and will sync later.",
+            acctExpired: "Your session expired. Please sign in again.",
+            acctFirstSync: "Upload the {count} expenses on this device to this account and combine them with the account's data?",
+            acctNeedFields: "Enter your email and password.", acctNeedName: "Enter your name to create an account.",
+            acctHttps: "The server address must use https.",
+            acctNote: "Data on the server is stored in readable form so you can recover it on any device. It is not end-to-end encrypted like the encrypted sync file below."
+        });
+        Object.assign(translations.am, {
+            acctTitle: "መለያ እና ራስ-ሰር ማመሳሰል",
+            acctIntro: "ውሂብዎ በሰርቨር ላይ ደህንነቱ ተጠብቆ በመሣሪያዎችዎ መካከል እንዲመሳሰል ይግቡ። መተግበሪያው ያለ ኢንተርኔት መስራቱን ይቀጥላል፣ ኢንተርኔት ሲመለስ ያመሳስላል።",
+            acctServerPlaceholder: "የሰርቨር አድራሻ (ለምሳሌ https://api.yourdomain.com/api)", acctNamePlaceholder: "ስም (ለአዲስ መለያ ብቻ)",
+            acctEmailPlaceholder: "ኢሜይል", acctPasswordPlaceholder: "የይለፍ ቃል (8+ ቁምፊዎች)",
+            acctSignIn: "ግባ", acctCreate: "መለያ ፍጠር", acctSignedInAs: "የገቡት እንደ {email}",
+            acctSyncNow: "አሁን አመሳስል", acctSignOut: "ውጣ",
+            acctSynced: "በ{time} ተመሳስሏል፦ {added} ተጨምሯል፣ {updated} ተዘምኗል፣ {removed} ተወግዷል።",
+            acctOffline: "ከመስመር ውጭ ነዎት። ለውጦችዎ በዚህ መሣሪያ ላይ ተቀምጠዋል፣ በኋላ ይመሳሰላሉ።",
+            acctExpired: "ጊዜው አልፎበታል። እባክዎ እንደገና ይግቡ።",
+            acctFirstSync: "በዚህ መሣሪያ ላይ ያሉትን {count} ወጪዎች ወደዚህ መለያ ጭነው ከመለያው ውሂብ ጋር ያዋህዱ?",
+            acctNeedFields: "ኢሜይልዎን እና የይለፍ ቃልዎን ያስገቡ።", acctNeedName: "መለያ ለመፍጠር ስምዎን ያስገቡ።",
+            acctHttps: "የሰርቨር አድራሻው https መጠቀም አለበት።",
+            acctNote: "በሰርቨሩ ላይ ያለው ውሂብ እንዲነበብ ተደርጎ ይቀመጣል፣ በማንኛውም መሣሪያ መልሰው ማግኘት እንዲችሉ። ከታች እንዳለው የተመሰጠረ የማመሳሰያ ፋይል ጫፍ እስከ ጫፍ አይመሰጠርም።"
         });
 
         let currentLanguage = localStorage.getItem("expenseLanguage") === "am" ? "am" : "en";
@@ -1369,7 +1425,7 @@
                                     amount: parseFloat(item.amount),
                                     notes: item.notes || '',
                                     uid: item.uid || legacyUid(sig, (sigN[sig] = (sigN[sig] || 0) + 1) - 1),
-                                    updatedAt: item.updatedAt || 0
+                                    updatedAt: item.updatedAt || Date.now()
                                 });
                                 addedCount++;
                             }
@@ -1467,7 +1523,7 @@
                         if (existingSigs.has(sig)) continue;
                         existingSigs.add(sig);
                         if (!categoriesCache.includes(category)) { categoriesCache.push(category); catStore.put({ name: category }); }
-                        expStore.add({ date, category, amount, notes, uid: legacyUid(sig, 0), updatedAt: 0 });
+                        expStore.add({ date, category, amount, notes, uid: legacyUid(sig, 0), updatedAt: Date.now() });
                         addedCount++;
                     }
 
@@ -1545,7 +1601,10 @@
 
         // Merge rules: newest edit wins per expense; a deletion wins unless the expense was edited after it.
         async function mergeEnvelope(env, pass) {
-            const data = await decryptPayload(env, pass);
+            return mergePayload(await decryptPayload(env, pass));
+        }
+
+        async function mergePayload(data) {
             const stores = ['expenses', 'tombstones', 'budgets', 'categories', 'templates'];
             const tx = db.transaction(stores, 'readwrite');
             const S = Object.fromEntries(stores.map(s => [s, tx.objectStore(s)]));
@@ -1732,6 +1791,7 @@
 <script src="js/auth.js"></script>
 <script src="js/categories.js"></script>
 <script src="js/expenses.js"></script>
+<script src="js/sync.js"></script>
     <p id="swStatus"></p>
 </body>
 </html>
