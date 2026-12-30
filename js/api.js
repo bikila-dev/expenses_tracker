@@ -1,4 +1,4 @@
-const API_URL = "http://expenses-tracker.bikilatech.com";
+const API_URL = "https://expenses-tracker.bikilatech.com";
 
 async function apiRequest(endpoint, method = "GET", data = null) {
 
